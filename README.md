@@ -58,4 +58,16 @@ From `apps/backend`, install `requirements-test.txt`, set `ARENA_TEST_DATABASE_U
 
 The GitHub OAuth adapter uses a fixed configured origin, S256 PKCE, one-time state, and an allowlist of GitHub numeric user IDs. A hosted preview requires an HTTPS `ARENA_ORIGIN`, a TLS-verified PostgreSQL URL, `ARENA_GITHUB_CLIENT_ID`, `ARENA_GITHUB_CLIENT_SECRET`, and a comma-separated `ARENA_GITHUB_IDS` allowlist. Register the callback at the configured origin plus `/auth/callback`, use `/health` for liveness, and run migrations from a trusted operator session. Validate the provider quotas, live OAuth loop, and same-origin WSS before hosting. The localhost-only practice sign-in is opt-in. [₹0 hosting plan](docs/SCALABILITY.md#accounts-and-cost-controls)
 
-Phase 2 covers the multi-lot solo game and nine bots. The four-mode launch criteria, broader competition rules, and approved IPL edition remain roadmap gates. [Roadmap](docs/ROADMAP.md)
+The four-mode launch criteria, broader competition rules, and approved IPL edition remain roadmap gates. [Roadmap](docs/ROADMAP.md)
+## Phase 2 solo auctions
+
+Sign in and choose **Classic solo** or **Sprint solo**, then select **Start solo auction**. Both editions use the same bid, clock, and settlement logic. Nine identified bots compete in each room using versioned value, roster-coverage, and balanced profiles. The two editions use fictional player names and ratings.
+
+| Edition | Lots | Squad target | Squad maximum | Per-role maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Classic solo | 26 | 2 | 3 | 2 |
+| Sprint solo | 14 | 1 | 2 | 1 |
+
+Your purse must retain enough credits for remaining required squad spots. The next lot opens automatically after a two-second break. Use **Your solo auctions** in the lobby to resume a room or view results. Auctions keep progressing when you disconnect, and reconnect restores confirmed bids and signed players. The one-lot multiplayer practice room is still available.
+
+Run `docker compose up --build` to apply the new migrations and load both editions. The backend tests exercise complete games in PostgreSQL and benchmark the synthetic Classic pool with seeded and mirrored bot matchups.

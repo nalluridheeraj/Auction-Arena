@@ -26,3 +26,9 @@ Keep a versioned seed, profile IDs, ruleset and dataset checksums, and structure
 - For a balanced synthetic pool with feasible squad completion and fixed seeds, at least 95% of bot squads meet the configured minimum roster. In mirrored matches with swapped seat order, at least two tuned profiles improve median per-seat normalized test-squad score by at least 10% over a seeded random legal bidder. Fix the evaluation score formula and fixture before tuning to avoid measuring against a moving target. This benchmark does not require player-facing rankings.
 - Identical fixture replays produce identical candidate decisions in all runs. Force stale jobs and a worker restart to verify neither duplicates a bid nor submits a superseded plan.
 - On the warm preview profile, measure bot planning CPU time and due-to-dispatch lag. Target p95 ≤ 10 ms for room evaluation and p95 ≤ 100 ms for dispatch lag while the process and database are healthy. Bid latency and close correctness must still meet [the shared preview gates](SCALABILITY.md#preview-workload-and-service-objectives).
+
+## Phase 2 implementation
+
+The hosted-preview design uses one durable next-action timestamp on the open lot. The timer runner locks the room, checks the current deadline and job eligibility, and evaluates at most nine candidates for that lot. This keeps settlement and bot actions serialized with human bids. The future multi-worker design can move expensive valuation outside the room lock if measurements justify it.
+
+Classic and Sprint both pin fictional dataset versions and individual roster policies. Three profile versions use valuation and role coverage to decide willingness to pay, with supported bids checked by the same eligibility and affordability policy as human bids. A server-only seed and room sequence set reaction times and ties. The minimum-roster reserve uses the edition’s reserve floor. The browser reports an incomplete squad when the target is missed.

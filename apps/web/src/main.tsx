@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { api, ApiError, mutation, type Config, type Edition, type Lobby, type Session } from "./api"
+import { api, ApiError, mutation, type Config, type Edition, type Lobby, type Session, type SoloRoom } from "./api"
 import { useAuctionRoom, useRoomState } from "./room"
 import "./style.css"
 
@@ -23,7 +23,8 @@ function clearPending() {
 function App() {
   const [config, setConfig] = useState<Config | null>(null)
   const [session, setSession] = useState<Session | null>(null)
-  const [edition, setEdition] = useState<Edition | null>(null)
+  const [editions, setEditions] = useState<Edition[]>([])
+  const [soloRooms, setSoloRooms] = useState<SoloRoom[]>([])
   const [lobbies, setLobbies] = useState<Lobby[]>([])
   const [roomId, setRoomId] = useState(getRoomId)
   const [busy, setBusy] = useState(false)
@@ -49,7 +50,9 @@ function App() {
   useEffect(() => {
     if (!session || roomId) return
     api<{ editions: Edition[] }>("/api/v1/editions")
-      .then(result => setEdition(result.editions[0] ?? null)).catch(report)
+      .then(result => setEditions(result.editions)).catch(report)
+    api<{ rooms: SoloRoom[] }>("/api/v1/solo-rooms")
+      .then(result => setSoloRooms(result.rooms)).catch(report)
     void refresh()
   }, [session, roomId])
 
@@ -97,10 +100,28 @@ function App() {
   const remaining = deadline ? Math.max(0, Math.ceil((Date.parse(deadline) - now - clockOffset) / 1000)) : 0
   const leader = room?.seats.find(seat => seat.seat === lot?.leaderSeat)
   const own = room?.seats.find(seat => seat.seat === room.yourSeat)
+  const practice = editions.find(edition => edition.mode === "multiplayer")
+  const soloEditions = editions.filter(edition => edition.mode === "solo")
+  const squad = own?.squad ?? []
+  const bidBlock = room && lot && own && !lot.closed && own.seat !== lot.leaderSeat
+    ? squad.length >= room.maxRoster ? "Your squad is full."
+      : squad.filter(player => player.role === lot.role).length >= room.roleLimit ? "You’ve filled this role’s quota."
+      : BigInt(own.remainingMinor) < BigInt(lot.nextBidMinor) +
+          BigInt(Math.max(0, room.minRoster - squad.length - 1)) * BigInt(room.minReserveMinor)
+        ? "You need to keep enough credits for your remaining squad spots." : ""
+    : ""
   const canBid = Boolean(
     online && lot && own && !lot.closed && remaining > 0 && !pending &&
-    own.seat !== lot.leaderSeat && BigInt(own.remainingMinor) >= BigInt(lot.nextBidMinor),
+    own.seat !== lot.leaderSeat && !bidBlock,
   )
+
+  function create(editionId: string) {
+    if (!session) return
+    void run(async () => {
+      const created = await api<{ roomId: string }>("/api/v1/rooms", mutation(session.csrfToken, { editionId }))
+      navigate(created.roomId)
+    })
+  }
 
   return (
     <div className="shell">
@@ -125,7 +146,7 @@ function App() {
         {!session ? (
           <section className="intro panel">
             <h1>Enter the auction room</h1>
-            <p>Try a practice auction with a fictional player and simulated credits.</p>
+            <p>Build a fictional squad against nine bots, or practise bidding with a friend.</p>
             <div className="actions">
               {config?.githubSignIn && <a className="primary" href="/auth/login">Continue with GitHub</a>}
               {config?.localSignIn && (["amber", "indigo"] as const).map(player => (
@@ -144,15 +165,31 @@ function App() {
         ) : !roomId ? (
           <>
             <section className="intro panel">
-              <h1>Practice lobby</h1>
-              <p>Open a room for one practice lot, or join another bidder before the auction starts.</p>
-              <button className="primary" disabled={!edition || busy} onClick={() => void run(async () => {
-                const created = await api<{ roomId: string }>("/api/v1/rooms", mutation(session.csrfToken, { editionId: edition?.id }))
-                navigate(created.roomId)
-              })}>Create practice room</button>
+              <h1>Solo auction</h1>
+              <p>Build a squad against nine bots using fictional players and simulated credits.</p>
+              <div className="solo-choices">
+                {soloEditions.map(edition => <div key={edition.id} className="solo-option">
+                  <h2>{edition.label}</h2>
+                  <p>Squad target {edition.minRoster} · Limit {edition.maxRoster} players</p>
+                  <button className="primary" disabled={busy} onClick={() => create(edition.id)}>
+                    Choose {edition.label}
+                  </button>
+                </div>)}
+              </div>
             </section>
+            {soloRooms.length > 0 && <section className="panel room-list">
+              <h2>Your solo auctions</h2>
+              {soloRooms.map(item => <div className="room-row" key={item.roomId}>
+                <strong>{item.edition}</strong>
+                <button className="secondary compact" onClick={() => navigate(item.roomId)}>
+                  {item.status === "COMPLETE" ? "View results" : "Resume auction"}
+                </button>
+              </div>)}
+            </section>}
             <section className="panel room-list">
-              <div className="section-head"><h2>Open rooms</h2><button className="secondary compact" onClick={() => void refresh()}>Refresh</button></div>
+              <div className="section-head"><h2>Practice rooms</h2><button className="secondary compact" onClick={() => void refresh()}>Refresh</button></div>
+              {practice && <button className="secondary practice-button" disabled={busy}
+                onClick={() => create(practice.id)}>Create practice room</button>}
               {lobbies.length === 0 ? <p>No rooms are open yet.</p> : lobbies.map(item => (
                 <div className="room-row" key={item.roomId}>
                   <div><strong>{item.edition}</strong><p>{item.freeSeats} open {item.freeSeats === 1 ? "seat" : "seats"}</p></div>
@@ -168,7 +205,7 @@ function App() {
           <>
             <div className="room-heading">
               <div><button className="back" onClick={() => { setError(""); navigate(null) }}>← Lobby</button>
-                <h1>Auction room</h1></div>
+                <h1>{room?.status === "COMPLETE" && room.mode === "solo" ? "Squad results" : "Auction room"}</h1></div>
               <span className={online ? "connection connected" : "connection"} role="status">
                 {online ? "Connected" : "Connecting…"}
               </span>
@@ -176,10 +213,21 @@ function App() {
             {room && (
               <div className="auction-grid">
                 <section className="panel live-lot">
-                  {lot ? (
+                  {room.status === "COMPLETE" && room.mode === "solo" ? (
+                    <div className="result-summary">
+                      <h2>{squad.length >= room.minRoster ? "Squad target reached" : "Squad target missed"}</h2>
+                      <p>{squad.length} signed · Target {room.minRoster} · {credits(own?.remainingMinor ?? "0")} left</p>
+                      {squad.length ? <ul className="roster">
+                        {squad.map(player => <li key={player.position}><strong>{player.name}</strong>
+                          <span>{player.role} · {credits(player.priceMinor)}</span></li>)}
+                      </ul> : <p>No players signed in this auction.</p>}
+                      <button className="secondary" onClick={() => navigate(null)}>Back to lobby</button>
+                    </div>
+                  ) : lot ? (
                     <>
+                      {room.mode === "solo" && <p className="lot-count">Lot {lot.position} of {room.lotCount}</p>}
                       <div className="section-head land">
-                        <div><p className="role">{lot.role}</p><h2>{lot.athlete}</h2></div>
+                        <div><p className="role">{lot.role}{lot.rating ? " · Rating " + lot.rating : ""}</p><h2>{lot.athlete}</h2></div>
                         <span className="timer" aria-label={lot.closed ? "Lot closed" : "Seconds remaining"}>
                           {lot.closed ? "Closed" : remaining + "s"}
                         </span>
@@ -194,28 +242,44 @@ function App() {
                           {pending ? "Confirming bid…" : "Bid " + credits(lot.nextBidMinor)}
                         </button>
                       )}
-                      <p className="feedback" role="status">{feedback || (lot.closed && !leader ? "Lot unsold." : "")}</p>
+                      <p className="feedback" role="status">{lot.closed && room.nextLotAt
+                        ? (leader ? leader.name + " signed this player. Next lot opening…" : "Unsold. Next lot opening…")
+                        : feedback || bidBlock || (lot.closed && !leader ? "Lot unsold." : "")}</p>
                     </>
                   ) : (
                     <>
                       <h2>Waiting to start</h2>
-                      <p>Share the room link before the host opens the practice lot.</p>
+                      <p>{room.mode === "solo"
+                        ? "Nine bots are seated. Build a squad of " + room.minRoster + "–" + room.maxRoster + " players."
+                        : "Share the room link before the host opens the practice lot."}</p>
                       <div className="actions">
-                        <button className="secondary" onClick={() => void run(async () => {
+                        {room.mode !== "solo" && <button className="secondary" onClick={() => void run(async () => {
                           await navigator.clipboard.writeText(location.href)
                           useRoomState.setState({ feedback: "Room link copied." })
-                        })}>Copy room link</button>
+                        })}>Copy room link</button>}
                         {room.isHost && <button className="primary" disabled={!online || busy} onClick={() => void run(async () => {
                           await api("/api/v1/rooms/" + roomId + "/start", mutation(session.csrfToken))
-                        })}>Open practice lot</button>}
+                        })}>{room.mode === "solo" ? "Start solo auction" : "Open practice lot"}</button>}
                       </div>
                       <p className="feedback" role="status">{feedback}</p>
                     </>
                   )}
                 </section>
                 <aside className="panel seats">
-                  <h2>Bidder purses</h2>
-                  {room.seats.map(seat => (
+                  <h2>{room.mode === "solo" ? "Squads and purses" : "Bidder purses"}</h2>
+                  {room.seats.map(seat => room.mode === "solo" ? (
+                    <details className="squad" key={seat.seat}>
+                      <summary>
+                        <span><strong>{seat.name}</strong>{seat.bot ? <small className="bot-label">Bot</small> : " (you)"}</span>
+                        <span>{(seat.squad ?? []).length} / {room.maxRoster} · {credits(seat.remainingMinor)}</span>
+                      </summary>
+                      {(seat.squad ?? []).length ? <ul className="roster">
+                        {seat.squad?.map(player => <li key={player.position}>
+                          <strong>{player.name}</strong><span>{player.role} · {credits(player.priceMinor)}</span>
+                        </li>)}
+                      </ul> : <p className="edition">No players signed yet.</p>}
+                    </details>
+                  ) : (
                     <div className="room-row" key={seat.seat}>
                       <strong>{seat.name}{seat.seat === room.yourSeat ? " (you)" : ""}</strong>
                       <span>{credits(seat.remainingMinor)}</span>

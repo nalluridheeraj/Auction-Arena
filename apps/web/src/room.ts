@@ -1,16 +1,27 @@
 import { useEffect, useRef } from "react"
 import { create } from "zustand"
 
+export interface Acquisition {
+  position: number
+  name: string
+  role: string
+  priceMinor: string
+}
+
 export interface Seat {
   seat: number
   name: string
   remainingMinor: string
+  bot?: boolean
+  squad?: Acquisition[]
 }
 
 interface Lot {
   id: string
   athlete: string
   role: string
+  position: number
+  rating: number
   reserveMinor: string
   nextBidMinor: string
   leaderSeat: number | null
@@ -23,6 +34,13 @@ interface Room {
   roomId: string
   status: "LOBBY" | "ACTIVE" | "COMPLETE"
   edition: string
+  mode: "solo" | "multiplayer"
+  lotCount: number
+  minRoster: number
+  maxRoster: number
+  roleLimit: number
+  minReserveMinor: string
+  nextLotAt: string | null
   yourSeat: number
   isHost: boolean
   seats: Seat[]
@@ -38,9 +56,12 @@ interface Bid {
 
 type AuctionEvent =
   | { eventType: "member.joined"; data: Seat }
-  | { eventType: "room.started"; data: { lot: Lot } }
+  | { eventType: "room.started" | "lot.opened"; data: { lot: Lot } }
   | { eventType: "bid.accepted"; data: { leaderSeat: number; amountMinor: string; nextBidMinor: string } }
-  | { eventType: "lot.closed"; data: { winnerSeat?: number; remainingMinor?: string } }
+  | { eventType: "lot.closed"; data: {
+    winnerSeat?: number; remainingMinor?: string; roomComplete?: boolean;
+    nextLotAt?: string | null; acquisition?: Acquisition
+  } }
 
 type RoomEvent = { type: "room.event"; seq: string } & AuctionEvent
 
@@ -73,7 +94,8 @@ function applyEvent(room: Room, event: RoomEvent): Room {
     case "member.joined":
       return { ...room, seats: [...room.seats, event.data] }
     case "room.started":
-      return { ...room, status: "ACTIVE", lot: event.data.lot }
+    case "lot.opened":
+      return { ...room, status: "ACTIVE", lot: event.data.lot, nextLotAt: null }
     case "bid.accepted":
       return room.lot ? { ...room, lot: {
         ...room.lot, leaderSeat: event.data.leaderSeat, leaderMinor: event.data.amountMinor,
@@ -81,9 +103,15 @@ function applyEvent(room: Room, event: RoomEvent): Room {
       } } : room
     case "lot.closed":
       return {
-        ...room, status: "COMPLETE", lot: room.lot ? { ...room.lot, closed: true } : null,
-        seats: room.seats.map(seat => seat.seat === event.data.winnerSeat && event.data.remainingMinor
-          ? { ...seat, remainingMinor: event.data.remainingMinor } : seat),
+        ...room, status: event.data.roomComplete === false ? "ACTIVE" : "COMPLETE",
+        lot: room.lot ? { ...room.lot, closed: true } : null,
+        nextLotAt: event.data.nextLotAt ?? null,
+        seats: room.seats.map(seat => {
+          const { acquisition, remainingMinor, winnerSeat } = event.data
+          if (seat.seat !== winnerSeat || remainingMinor === undefined) return seat
+          return { ...seat, remainingMinor, squad: acquisition
+            ? [...(seat.squad ?? []), acquisition] : seat.squad }
+        }),
       }
   }
 }
@@ -93,7 +121,9 @@ const bidErrors: Record<string, string> = {
   ALREADY_LEADING: "Your bid already leads.",
   BID_CLOSED: "This lot has closed.",
   LOT_MISMATCH: "This lot is no longer active.",
-  INSUFFICIENT_BUDGET: "This bid exceeds your remaining purse.",
+  INSUFFICIENT_BUDGET: "Your available purse must also cover your required remaining spots.",
+  ROSTER_LIMIT: "Your squad is full.",
+  ROLE_LIMIT: "You’ve filled this role’s quota.",
   RATE_LIMITED: "Please wait a moment before bidding again.",
 }
 
@@ -153,7 +183,10 @@ export function useAuctionRoom(roomId: string | null, active: boolean) {
             if (BigInt(message.seq) <= BigInt(state.seq)) return
             const waitingFor = state.waitingFor && BigInt(message.seq) < BigInt(state.waitingFor)
               ? state.waitingFor : null
-            useRoomState.setState({ room: applyEvent(state.room, message), seq: message.seq, waitingFor })
+            useRoomState.setState({
+              room: applyEvent(state.room, message), seq: message.seq, waitingFor,
+              feedback: message.eventType === "lot.opened" ? "" : state.feedback,
+            })
             break
           }
           case "command.result":

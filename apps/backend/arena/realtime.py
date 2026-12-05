@@ -68,7 +68,7 @@ class Delivery:
             self.jobs_changed.clear()
             try:
                 for room_id in await rooms.due_rooms():
-                    self.publish(await rooms.close(room_id))
+                    self.publish(await rooms.advance(room_id))
                 delay = await rooms.next_deadline_delay()
                 if delay is None:
                     await self.jobs_changed.wait()
@@ -221,4 +221,6 @@ class RoomConnection:
             }
         else:
             self.delivery.publish(event)
+            if event is not None:
+                self.delivery.jobs_changed.set()
         await self.socket.send_json(result)

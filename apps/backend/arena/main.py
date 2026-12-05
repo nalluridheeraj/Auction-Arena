@@ -213,6 +213,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await authenticate(request)
         return {"rooms": await rooms.discover()}
 
+    @app.get("/api/v1/solo-rooms")
+    async def solo_rooms(request: Request):
+        actor, _ = await authenticate(request)
+        return {"rooms": await rooms.owned_solo_rooms(actor.id)}
+
     @app.post("/api/v1/rooms", status_code=201)
     async def create_room(
         request: Request, body: RoomInput, idempotency_key: CommandId

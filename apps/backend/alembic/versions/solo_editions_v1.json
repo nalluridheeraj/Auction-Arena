@@ -1,0 +1,280 @@
+{
+  "editions": [
+    {
+      "id": "solo-classic-v1",
+      "label": "Classic solo",
+      "mode": "solo",
+      "capacity": 10,
+      "reserve": 80,
+      "ruleset_id": "solo-classic-rules-v1",
+      "dataset_id": "fictional-classic-v1",
+      "budget": 1200,
+      "increment": 20,
+      "duration_seconds": 16,
+      "min_roster": 2,
+      "max_roster": 3,
+      "role_limit": 2
+    },
+    {
+      "id": "solo-sprint-v1",
+      "label": "Sprint solo",
+      "mode": "solo",
+      "capacity": 10,
+      "reserve": 80,
+      "ruleset_id": "solo-sprint-rules-v1",
+      "dataset_id": "fictional-sprint-v1",
+      "budget": 800,
+      "increment": 10,
+      "duration_seconds": 12,
+      "min_roster": 1,
+      "max_roster": 2,
+      "role_limit": 1
+    }
+  ],
+  "pools": {
+    "fictional-classic-v1": [
+      {
+        "name": "Nico Alder",
+        "role": "Batter",
+        "reserve": 80,
+        "rating": 74
+      },
+      {
+        "name": "Asha Flint",
+        "role": "Bowler",
+        "reserve": 80,
+        "rating": 76
+      },
+      {
+        "name": "Jules Fen",
+        "role": "All-rounder",
+        "reserve": 80,
+        "rating": 79
+      },
+      {
+        "name": "Mina Vale",
+        "role": "Batter",
+        "reserve": 100,
+        "rating": 68
+      },
+      {
+        "name": "Oren Slate",
+        "role": "Bowler",
+        "reserve": 100,
+        "rating": 82
+      },
+      {
+        "name": "Tara Moss",
+        "role": "All-rounder",
+        "reserve": 100,
+        "rating": 71
+      },
+      {
+        "name": "Ivo Hart",
+        "role": "Batter",
+        "reserve": 120,
+        "rating": 87
+      },
+      {
+        "name": "Lea Dune",
+        "role": "Bowler",
+        "reserve": 120,
+        "rating": 72
+      },
+      {
+        "name": "Milo Quill",
+        "role": "All-rounder",
+        "reserve": 120,
+        "rating": 89
+      },
+      {
+        "name": "Nia Reed",
+        "role": "Batter",
+        "reserve": 80,
+        "rating": 65
+      },
+      {
+        "name": "Dev Ash",
+        "role": "Bowler",
+        "reserve": 80,
+        "rating": 81
+      },
+      {
+        "name": "Mara Knox",
+        "role": "All-rounder",
+        "reserve": 80,
+        "rating": 73
+      },
+      {
+        "name": "Kian Frost",
+        "role": "Batter",
+        "reserve": 100,
+        "rating": 86
+      },
+      {
+        "name": "Ada Brook",
+        "role": "Bowler",
+        "reserve": 100,
+        "rating": 80
+      },
+      {
+        "name": "Ravi Pike",
+        "role": "All-rounder",
+        "reserve": 100,
+        "rating": 75
+      },
+      {
+        "name": "Zoe Sol",
+        "role": "Batter",
+        "reserve": 120,
+        "rating": 79
+      },
+      {
+        "name": "Emery Birch",
+        "role": "Bowler",
+        "reserve": 120,
+        "rating": 87
+      },
+      {
+        "name": "Ari Wren",
+        "role": "All-rounder",
+        "reserve": 120,
+        "rating": 84
+      },
+      {
+        "name": "Lina Hart",
+        "role": "Batter",
+        "reserve": 80,
+        "rating": 92
+      },
+      {
+        "name": "Soren Key",
+        "role": "Bowler",
+        "reserve": 80,
+        "rating": 88
+      },
+      {
+        "name": "Rhea Sage",
+        "role": "All-rounder",
+        "reserve": 80,
+        "rating": 95
+      },
+      {
+        "name": "Juno Hale",
+        "role": "Batter",
+        "reserve": 100,
+        "rating": 86
+      },
+      {
+        "name": "Tavi Vale",
+        "role": "Bowler",
+        "reserve": 100,
+        "rating": 91
+      },
+      {
+        "name": "Nova Trent",
+        "role": "All-rounder",
+        "reserve": 100,
+        "rating": 94
+      },
+      {
+        "name": "Oli Grove",
+        "role": "Batter",
+        "reserve": 120,
+        "rating": 89
+      },
+      {
+        "name": "Una Lake",
+        "role": "Bowler",
+        "reserve": 120,
+        "rating": 97
+      }
+    ],
+    "fictional-sprint-v1": [
+      {
+        "name": "Kian Frost",
+        "role": "Batter",
+        "reserve": 100,
+        "rating": 86
+      },
+      {
+        "name": "Ada Brook",
+        "role": "Bowler",
+        "reserve": 100,
+        "rating": 80
+      },
+      {
+        "name": "Ravi Pike",
+        "role": "All-rounder",
+        "reserve": 100,
+        "rating": 75
+      },
+      {
+        "name": "Zoe Sol",
+        "role": "Batter",
+        "reserve": 120,
+        "rating": 79
+      },
+      {
+        "name": "Emery Birch",
+        "role": "Bowler",
+        "reserve": 120,
+        "rating": 87
+      },
+      {
+        "name": "Ari Wren",
+        "role": "All-rounder",
+        "reserve": 120,
+        "rating": 84
+      },
+      {
+        "name": "Lina Hart",
+        "role": "Batter",
+        "reserve": 80,
+        "rating": 92
+      },
+      {
+        "name": "Soren Key",
+        "role": "Bowler",
+        "reserve": 80,
+        "rating": 88
+      },
+      {
+        "name": "Rhea Sage",
+        "role": "All-rounder",
+        "reserve": 80,
+        "rating": 95
+      },
+      {
+        "name": "Juno Hale",
+        "role": "Batter",
+        "reserve": 100,
+        "rating": 86
+      },
+      {
+        "name": "Tavi Vale",
+        "role": "Bowler",
+        "reserve": 100,
+        "rating": 91
+      },
+      {
+        "name": "Nova Trent",
+        "role": "All-rounder",
+        "reserve": 100,
+        "rating": 94
+      },
+      {
+        "name": "Oli Grove",
+        "role": "Batter",
+        "reserve": 120,
+        "rating": 89
+      },
+      {
+        "name": "Una Lake",
+        "role": "Bowler",
+        "reserve": 120,
+        "rating": 97
+      }
+    ]
+  }
+}

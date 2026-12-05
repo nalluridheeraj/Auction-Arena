@@ -1,6 +1,16 @@
 export interface Config { localSignIn: boolean; githubSignIn: boolean }
 export interface Session { account: { name: string }; csrfToken: string }
-export interface Edition { id: string; label: string; synthetic: boolean }
+export interface Edition {
+  id: string
+  label: string
+  synthetic: boolean
+  mode: "solo" | "multiplayer"
+  minRoster: number
+  maxRoster: number
+  rulesetId: string
+  datasetId: string
+}
+export interface SoloRoom { roomId: string; edition: string; status: "LOBBY" | "ACTIVE" | "COMPLETE" }
 export interface Lobby { roomId: string; edition: string; freeSeats: number }
 
 export class ApiError extends Error {

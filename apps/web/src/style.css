@@ -58,3 +58,19 @@ button:disabled { opacity: .54; cursor: not-allowed; }
   .account span { max-width: 13ch; overflow: hidden; text-overflow: ellipsis; }
   main { padding-top: 18px; }
 }
+
+.solo-choices { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+.solo-option { padding: 16px; background: #101725; border: 1px solid #303b50; border-radius: 14px; }
+.solo-option p { margin-top: 6px; font-size: .9rem; }
+.practice-button { margin-top: 12px; }
+.lot-count { color: #84f4cb; font-size: .86rem; font-weight: 700; padding-bottom: 8px; }
+.result-summary { display: grid; gap: 12px; justify-items: start; }
+.result-summary .roster { width: 100%; }
+.squad { border-top: 1px solid #303b50; }
+.squad summary { cursor: pointer; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .82rem; }
+.squad summary span:first-child { min-width: 0; display: flex; align-items: baseline; gap: 4px; }
+.squad summary span:last-child { color: #adb9cf; text-align: right; }
+.bot-label { color: #9dd6fa; font-size: .72rem; padding-inline: 2px; }
+.roster { display: grid; gap: 5px; padding: 5px 0 12px; }
+.roster li { display: grid; grid-template-columns: 1fr auto; gap: 6px; font-size: .82rem; }
+.roster li span { color: #adb9cf; text-align: right; }
