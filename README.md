@@ -1,6 +1,6 @@
 # AuctionArena
 
-AuctionArena is a mobile-first sports auction simulator and competitive squad-building platform. The first public release targets IPL 2027. The proposed platform supports multiple sports and seasons, with independent rules for auctions, drafts, and transfers.
+AuctionArena is a mobile-first sports auction simulator and competitive squad-building platform. The first hosted preview targets IPL 2027 on a hard ₹0 monthly budget. The proposed platform supports multiple sports and seasons, with independent rules for auctions, drafts, and transfers.
 
 **Phase 0 · Architecture proposed for approval.** This repository currently contains planning documents. Implementation starts after explicit architecture approval.
 
@@ -25,4 +25,4 @@ Start with the [product requirements](docs/PRD.md), [system architecture](docs/H
 
 ## Proposed stack
 
-React, TypeScript, Vite, Tailwind CSS, and Zustand for the client. FastAPI, Python, SQLAlchemy, Alembic, and PostgreSQL for the modular monolith. Redis-compatible Streams, Lua, and WebSockets support delivery and rate limiting. Docker, AWS, Cloudflare, and GitHub Actions support deployment. Pytest, Playwright, and k6 cover correctness and performance. Runtime versions and development commands will be recorded with the Phase 1 scaffold.
+React, TypeScript, Vite, Tailwind CSS, and Zustand for the client. FastAPI, Python, SQLAlchemy, Alembic, and PostgreSQL for the modular monolith. WebSockets and committed PostgreSQL events support the single-instance preview. Redis Streams and Lua are reserved for future multi-instance adapters. Docker and GitHub Actions support local verification and CI. Pytest, Playwright, and k6 cover correctness and performance. The hosted preview uses one Render Free web service, Neon Free PostgreSQL, and GitHub OAuth on the provider URL. No payment method or paid add-on is required for the planned preview. [Free-tier limits](docs/SCALABILITY.md#accounts-and-cost-controls) Runtime versions and development commands will be recorded with the Phase 1 scaffold.

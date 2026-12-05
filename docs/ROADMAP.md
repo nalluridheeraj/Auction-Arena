@@ -1,41 +1,40 @@
 # Roadmap and decisions
 
-Status **Phase 0 proposed for approval** · Owners are roles to assign before implementation.
+Status **Phase 0 proposed for approval** · **₹0 monthly budget** · Owners are roles to assign before implementation.
 
 ## Phase 0 approval
 
-Approve the modular monolith boundary, PostgreSQL command authority, rules/dataset versioning, multiplayer behavior, and target operating envelope. The review can accept or amend the recommendations below. Phase 1 requires explicit architecture approval. Provider selection and public launch approvals have separate gates.
+Approve the modular monolith, PostgreSQL command authority, versioned rules and data, and the admission-capped free-tier preview. All hosted accounts must remain on permanent Free plans with no payment method or add-ons. Record approval and remaining decisions in this PR before starting implementation.
 
 | Decision | Proposed position | Resolve by |
 | --- | --- | --- |
-| Command authority and fairness | PostgreSQL room lock, durable receipts, DB cutoff sampled after lock, no automatic deadline extensions for disruptions. Redis Streams for delivery and Lua for bounded limits. | Phase 0, engineering and product |
-| Launch preset and fidelity | Prioritize an IPL 2027 auction scenario with starting squads and remaining purses from a verified edition. Simulated clock and any unsupported official mechanics are explicitly labeled. Decide which official mechanics are required and whether an additional full reset mode is wanted. | Set scope in Phase 0 and validate policy and inputs before Phase 2 |
-| Competitive evaluation and lobby behavior | Show explainable roster and budget comparisons. Decide on score formula, if any, and competition labels. Start with host-led lobbies, minimum two humans for hybrid, and retained human seats through disconnects. Confirm lobby expiry, code lifetime, and postgame visibility. | Phase 0 product |
-| Data and branding rights | Assign a data steward and permissions reviewer. Approve permitted sources and assets and a route for licensing. Decide whether to launch a verified pre-auction simulation before historical results are published. Hold the branded release where rights or required inputs remain blocked. | Assign owners in Phase 0 and sign off before Phase 4 |
-| Identity and privacy | Select managed OIDC, approve age/access policy, privacy and deletion workflow, and result/receipt retention. Decide which support actors can investigate matches. | Before Phase 1 identity integration and before beta |
-| Region, capacity, and budget | Begin in Mumbai with Multi-AZ production, 5,000 concurrent sockets and the defined load envelope. Approve an initial monthly infrastructure ceiling and a priced staging plan after sizing. | Approve architecture in Phase 0 and confirm pricing before staging and public launch |
-| Next sport and mechanism | Choose based on verified rules, data rights and demand. Use a synthetic draft or transfer proof to validate boundaries before committing to a public release. | Phase 5 planning |
+| Command authority and fairness | PostgreSQL room lock, durable receipts, and DB cutoff sampled after lock. During disruption, the clock still advances and due commands recover when the service is healthy. | Phase 0, engineering and product |
+| Preview capacity and runtime | One Singapore Render Free service and one Neon Free project, GitHub sign-in, same-origin app on the provider URL, with a proposed cap of 20 sockets and three active rooms. Test additional environments on local Docker. Accept cold starts, quota pauses and the absence of a hosted availability guarantee. | Approve in Phase 0. Confirm account signup and quotas before hosting. |
+| IPL preset and competition | Prioritize a verified 2027 auction scenario with starting squads and remaining purses. Choose which official mechanics must be supported and label simulation rules. Choose an explainable roster comparison method and whether to publish scores. | Phase 0 scope. Verify data and rules before Phase 2. |
+| Data and branding rights | Assign a data steward and permissions reviewer. Use only sources, stats, and assets that can be used legally for zero cost. Test with fictional data until the IPL edition qualifies. | Assign before Phase 1. Require sign-off for a branded preview. |
+| Identity and privacy | GitHub OAuth for the hosted cohort, with app-managed sessions. Approve age/access policy, data deletion, lobby expiry and entitlement support. | Before external preview |
+| Long-term capacity and new sports | Keep the 5,000-socket design goal and future mechanisms visible. Locally test multi-gateway fanout and room locking before making new hosted scale claims. Choose sports and mechanisms based on rights, verified rules and demand. | Later architecture review within the user's funding constraint |
 
 ## Delivery sequence
 
 | Phase | Deliverables | Exit evidence |
 | --- | --- | --- |
-| 0 · Architecture | Review this documentation, decide architecture and data gates, assign owners. | Written approval and decisions recorded. |
-| 1 · Foundation | Scaffold web/backend, local Docker, CI, identity boundary, migrations, catalog and room service. Build a thin bid-to-commit-to-WebSocket slice with synthetic data through two gateways. | A clean checkout boots and runs migrations. Concurrency, lost acknowledgements, and replay pass on real PostgreSQL and Redis. Staging validates origin routing and reconnect. |
-| 2 · Playable solo | Deliver versioned rules and datasets, auction lifecycle, mobile auction UI and squad results, with one human plus nine bots. | Complete a seeded solo game, meet the bot quality benchmark, and pass pure-policy and concurrency gates. Prove a second synthetic ruleset. |
-| 3 · Multiplayer beta | Deliver public and private lobbies, hybrid fill, cross-device resume, authorization, guardrails, and operational workflows. | All four mode journeys pass. Recovery drills cover queue overload, Redis reset, worker loss and reconnect. The test dataset is clearly labeled. |
-| 4 · IPL public launch | Publish the approved edition and rights records. Complete regional sizing, accessibility, security, load, failover and backup checks. | All [PRD gates](PRD.md#launch-acceptance) and [data release conditions](DATA_SOURCES.md#release-gate) pass with owners' sign-off and an approved cloud estimate. |
-| 5 · Expansion | Add approved seasons and sports, followed by candidates for drafts and transfers. | Each new mechanism has lifecycle, rule, idempotency, settlement and recovery tests. Each new sport has a release-ready data pack. |
+| 0 · Architecture | Review this documentation, adopt the hard ₹0 budget, and assign owners. | Written architecture approval. |
+| 1 · Foundation | Scaffold UI, backend, local Docker, public-repo CI, GitHub OAuth adapter, migrations and room module. Prove commit-to-WebSocket using synthetic data. | Clean checkout runs locally. Concurrency, lost acknowledgements, and replay pass on real PostgreSQL. Verify account quotas and same-origin WSS before hosting. |
+| 2 · Playable solo | Deliver versioned rules and datasets, auction lifecycle, mobile auction UI and squad results, with one human plus nine bots. | Complete a seeded game, meet the bot benchmark, and pass core concurrency gates on two synthetic rulesets. |
+| 3 · Multiplayer preview | Deliver public discovery within the cohort, private lobbies, hybrid fill, cross-device resume and access controls. | All four mode journeys pass. Restart, cold start, quotas and reconnect are exercised at pilot size. |
+| 4 · IPL edition | Publish approved rights and verified data in a capped preview if all conditions pass. | [Product gates](PRD.md#preview-acceptance), [data gates](DATA_SOURCES.md#release-gate) and [free-tier operating limits](SCALABILITY.md#accounts-and-cost-controls) meet owners' sign-off. |
+| 5 · Expansion | Add approved seasons and sports, and validate draft/transfer interfaces and multi-gateway operation locally. | Each new mechanism meets lifecycle and settlement tests. Hosting remains subject to a fresh quota and capacity review. |
 
 ## Risk register
 
 | Risk | Early signal | Mitigation and owner |
 | --- | --- | --- |
-| One busy room spikes lock waits or amplifies retry traffic | Lock wait p95 > 25 ms or hot-room p99 receipts exceed target. | Keep room transaction short, cap admissions and check contention in Phase 1. Tune or resize before expanding state paths. **Backend** |
-| Redis, relay or socket churn hides accepted bids | Outbox p95 > 100 ms, sync gaps or reconnect timeout growth. | Durable events and receipts, gap replay, slower bounded fallback, drain/load drills. **Platform** |
-| Worker lag closes lots late or overwhelms bid capacity | Timer lag, jobs expiring, bot jobs growing. | Durable fenced timers, measure live-close lag, isolate timer capacity from bot CPU work. **Backend** |
-| Deadline fairness breaks on mobile or during an outage | Frequent late bids despite apparent time remaining or recovery into closed lots. | Expose server time, model weak connections, record cutoff and UI behavior, confirm disruption policy and extension limits. **Product and backend** |
-| Unavailable, conflicting or restricted IPL data | Missing approval, unreconciled purse/eligibility, or license blocks. | Keep verified and synthetic editions separate, require approval and hold public release where the gate fails. **Data steward** |
-| Bots distort gameplay or leave squads incomplete | Benchmark or mirrored fairness tests fail, or sparse source data makes valuations unstable. | Version profiles, use robust fallbacks and validate against fixed comparators. **Game design** |
-| Public-room abuse, cost spikes, or noisy traffic | Invite denial spikes, abnormal socket growth or forecast near budget. | Limit admissions and queues, enforce room access, cap logs, and alert against forecast. **Security and platform** |
-| Future mechanisms create branching in auction code | New sport needs an auction-only state hack. | Keep typed mechanism handlers and generic squad effects, prove interfaces with synthetic draft/transfer cases before expansion. **Architecture** |
+| Provider sleep or restart interrupts an auction | Long first usable response or socket disconnects after deploy. | Persist jobs and state, show startup explicitly, replay after reconnect, and operate a capped preview. **Platform** |
+| Free quota is exhausted or terms change | Month-to-date egress, storage, compute or build usage approaches operating thresholds. | Use no-billing accounts, inspect usage, throttle at 70%, stop admission by 85%, and fall back to local sessions. **Platform** |
+| One busy room spikes lock waits | Hot-room acknowledgement p99 exceeds 750 ms in the warm preview. | Keep transactions short, bound admissions and inspect contention locally. **Backend** |
+| Worker lag closes lots late | Deadline-to-close p95 exceeds the warm target under bot load. | Measure job lag and bound bot work. Give closing timers priority in the process. **Backend** |
+| Deadline fairness breaks on mobile or during an outage | Late bids despite an apparent open timer or recovery into closed lots. | Use server time, test weak connections, document disruption behavior, and confirm configured extension limits. **Product and backend** |
+| Unavailable, conflicting or restricted IPL data | Missing approvals, unreconciled fields, or no no-cost license. | Hold the IPL edition and keep labeled fictional fixtures for testing. **Data steward** |
+| Bots distort gameplay or leave squads incomplete | Benchmark or mirrored fairness tests fail. | Version profiles, use confidence-adjusted inputs and fixed comparisons. **Game design** |
+| Future mechanisms require core branching | A new sport needs an auction-only workaround. | Keep typed mechanism handlers and generic squad effects. Prove interfaces with synthetic draft and transfer scenarios. **Architecture** |
