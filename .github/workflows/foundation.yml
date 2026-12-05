@@ -22,7 +22,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U arena -d arena"
+          --health-cmd "pg_isready -h 127.0.0.1 -U arena -d arena"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 15
@@ -59,8 +59,8 @@ jobs:
       - name: Smoke test the Compose stack
         working-directory: .
         run: |
-          docker compose up --build --wait
-          curl --fail --retry 12 --retry-connrefused --retry-delay 2 http://localhost:8000/ready
+          docker compose up --build --wait --wait-timeout 60
+          curl --fail --retry 5 --retry-all-errors --retry-delay 1 http://localhost:8000/ready
           curl --fail --silent http://localhost:8000/ | grep --quiet '<title>AuctionArena</title>'
       - name: Show container logs on failure
         if: failure()

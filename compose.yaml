@@ -8,7 +8,7 @@ services:
     volumes:
       - arena_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U arena -d arena"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U arena -d arena"]
       interval: 2s
       timeout: 3s
       retries: 15
@@ -23,6 +23,12 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/ready', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
     command:
       - sh
       - -c

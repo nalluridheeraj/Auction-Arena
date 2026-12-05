@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from time import monotonic
 from uuid import UUID
 
+from anyio import CancelScope
 from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -173,7 +174,8 @@ class RoomConnection:
             for task in (receive, outgoing):
                 if not task.done():
                     task.cancel()
-            await asyncio.gather(receive, outgoing, return_exceptions=True)
+            with CancelScope(shield=True):
+                await asyncio.gather(receive, outgoing, return_exceptions=True)
 
     async def sync(self, last: int | None, announce: bool = True) -> None:
         frames = await self.rooms.sync(self.room_id, self.actor_id, last)
