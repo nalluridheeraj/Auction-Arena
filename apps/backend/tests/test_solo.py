@@ -1,12 +1,15 @@
 import asyncio
 from collections import Counter
+from dataclasses import replace
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from test_foundation import app_client, connect, read_until, sign_in, write
 
+from arena.bot_intents import Intent, next_intent
+from arena.database import Lot
 from arena.errors import ArenaError
 from arena.identity import Identity
 from arena.rooms import Rooms
@@ -58,13 +61,24 @@ def test_full_solo_game_in_postgresql(
                         human_wins += 1
                 else:
                     async with sessions.begin() as db:
-                        await db.execute(
-                            text(
-                                "UPDATE auction_lots SET bot_due_at = clock_timestamp() - interval '1 millisecond' "
-                                "WHERE room_id = :room_id AND closed_at IS NULL"
-                            ),
-                            {"room_id": room_id},
+                        current = await db.scalar(
+                            select(Lot).where(
+                                Lot.room_id == room_id,
+                                Lot.closed_at.is_(None),
+                            )
                         )
+                        intents = [Intent(**item) for item in current.bot_intents]
+                        pending = next_intent(intents)
+                        if pending:
+                            rooms._store_intents(
+                                current,
+                                [
+                                    replace(intent, due_ms=0)
+                                    if intent.seat == pending.seat
+                                    else intent
+                                    for intent in intents
+                                ],
+                            )
                     ticks = await asyncio.gather(
                         rooms.advance(room_id), rooms.advance(room_id)
                     )

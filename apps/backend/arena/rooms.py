@@ -1,4 +1,5 @@
 import json
+from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from secrets import randbits
@@ -8,9 +9,17 @@ from sqlalchemy import func, select, text, union_all
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .auction import Bidder, bid_error, next_price
+from .bot_intents import (
+    DEADLINE_BUFFER_MS,
+    Intent,
+    after_bid,
+    bid_amount,
+    next_intent,
+    plan_lot,
+)
 from .bots import (
     BOT_NAMES,
-    BOT_PROFILES,
+    NATURAL_PROFILES,
     REACTION_GUARD_SECONDS,
     choose_bot,
     reaction_seconds,
@@ -157,7 +166,9 @@ class Rooms:
                             room_id=room.id,
                             seat_no=number,
                             remaining_budget=edition.budget,
-                            bot_profile=BOT_PROFILES[(number - 2) % len(BOT_PROFILES)],
+                            bot_profile=NATURAL_PROFILES[
+                                (number - 2) % len(NATURAL_PROFILES)
+                            ],
                         )
                         for number in range(2, edition.capacity + 1)
                     ]
@@ -242,7 +253,7 @@ class Rooms:
                     )
                 now = await db_time(db)
                 catalog = await get_catalog(db, edition)
-                lot, event = self._open(db, room, catalog, 1, now)
+                lot, event = await self._open(db, room, catalog, 1, now)
                 data = {"roomId": str(room_id), "lotId": str(lot.id)}
             self._save(db, key, fingerprint, data)
         return data, event
@@ -338,7 +349,7 @@ class Rooms:
                 return None
             if room.next_lot_at is not None and now >= room.next_lot_at:
                 catalog = await get_catalog(db, await db.get(Edition, room.edition_id))
-                _, event = self._open(db, room, catalog, lot.position + 1, now)
+                _, event = await self._open(db, room, catalog, lot.position + 1, now)
                 return event
             if lot.closed_at is not None:
                 return None
@@ -351,9 +362,11 @@ class Rooms:
                 lot.bot_due_at = None
                 return None
             catalog = await get_catalog(db, await db.get(Edition, room.edition_id))
-            return await self._bot_bid(db, room, lot, catalog, now)
+            if lot.bot_intents is not None:
+                return await self._planned_bot_bid(db, room, lot, catalog, now)
+            return await self._legacy_bot_bid(db, room, lot, catalog, now)
 
-    def _open(
+    async def _open(
         self, db, room: Room, catalog: Catalog, position: int, now: datetime
     ) -> tuple[Lot, dict]:
         lot = Lot(
@@ -372,7 +385,26 @@ class Rooms:
             {"lot": self._lot_view(lot, catalog)},
             now,
         )
-        self._schedule_bot(room, lot, now)
+        if room.bot_seed is not None:
+            seats = await self._bot_seats(db, room.id)
+            if seats and seats[0].bot_profile in NATURAL_PROFILES:
+                sold = await self._sold(db, room.id)
+                bidders = [self._bidder_view(seat, sold, catalog) for seat in seats]
+                self._store_intents(
+                    lot,
+                    plan_lot(
+                        catalog.rules,
+                        catalog.players[position - 1],
+                        bidders,
+                        len(catalog.players) - position + 1,
+                        room.bot_seed,
+                        position,
+                        self._millis(now),
+                        self._millis(lot.deadline),
+                    ),
+                )
+            else:
+                self._schedule_legacy_bot(room, lot, now)
         return lot, event
 
     def _accept(
@@ -385,6 +417,7 @@ class Rooms:
         amount: int,
         now: datetime,
     ) -> dict:
+        displaced = lot.leader_seat_no
         lot.leader_amount = amount
         lot.leader_seat_no = seat
         event = self._record(
@@ -402,28 +435,114 @@ class Rooms:
             },
             now,
         )
-        self._schedule_bot(room, lot, now)
+        if lot.bot_intents is None:
+            self._schedule_legacy_bot(room, lot, now)
+        else:
+            self._store_intents(
+                lot,
+                after_bid(
+                    self._read_intents(lot),
+                    seat,
+                    displaced,
+                    amount + catalog.rules.increment,
+                    self._millis(now),
+                    self._millis(lot.deadline),
+                    room.bot_seed,
+                    room.last_seq,
+                ),
+            )
         return event
 
     @staticmethod
-    def _schedule_bot(room: Room, lot: Lot, now: datetime) -> None:
+    def _schedule_legacy_bot(room: Room, lot: Lot, now: datetime) -> None:
         if room.bot_seed is None:
             return
         due = now + timedelta(seconds=reaction_seconds(room.bot_seed, room.last_seq))
         guard = lot.deadline - timedelta(seconds=REACTION_GUARD_SECONDS)
         lot.bot_due_at = due if due < guard else None
 
-    async def _bot_bid(
+    @staticmethod
+    async def _bot_seats(db: AsyncSession, room_id: UUID) -> list[Seat]:
+        return list(
+            (
+                await db.scalars(
+                    select(Seat)
+                    .where(
+                        Seat.room_id == room_id,
+                        Seat.bot_profile.is_not(None),
+                    )
+                    .order_by(Seat.seat_no)
+                )
+            ).all()
+        )
+
+    @staticmethod
+    def _millis(moment: datetime) -> int:
+        return int(moment.timestamp() * 1000)
+
+    @staticmethod
+    def _read_intents(lot: Lot) -> list[Intent]:
+        return [Intent(**intent) for intent in lot.bot_intents or []]
+
+    @staticmethod
+    def _store_intents(lot: Lot, plans: list[Intent]) -> None:
+        lot.bot_intents = [asdict(intent) for intent in plans]
+        pending = next_intent(plans)
+        lot.bot_due_at = (
+            datetime.fromtimestamp(pending.due_ms / 1000, tz=timezone.utc)
+            if pending
+            else None
+        )
+
+    async def _planned_bot_bid(
+        self, db: AsyncSession, room: Room, lot: Lot, catalog: Catalog, now: datetime
+    ) -> dict | None:
+        plans = self._read_intents(lot)
+        planned = next_intent(plans)
+        now_ms = self._millis(now)
+        if planned is None or now_ms >= self._millis(lot.deadline) - DEADLINE_BUFFER_MS:
+            self._store_intents(lot, [])
+            return None
+        if planned.due_ms > now_ms:
+            self._store_intents(lot, plans)
+            return None
+        seat = await db.get(Seat, (room.id, planned.seat))
+        player = catalog.players[lot.position - 1]
+        amount = bid_amount(
+            catalog.rules,
+            player,
+            lot.leader_amount,
+            planned,
+            room.bot_seed,
+            room.last_seq,
+        )
+        if (
+            seat is not None
+            and seat.bot_profile in NATURAL_PROFILES
+            and amount <= planned.ceiling
+        ):
+            bidder = await self._bidder(db, seat, catalog)
+            if (
+                bid_error(
+                    catalog.rules,
+                    player,
+                    bidder,
+                    lot.leader_seat_no,
+                    lot.leader_amount,
+                    amount,
+                )
+                is None
+            ):
+                return self._accept(db, room, lot, catalog, seat.seat_no, amount, now)
+        self._store_intents(
+            lot, [intent for intent in plans if intent.seat != planned.seat]
+        )
+        return None
+
+    async def _legacy_bot_bid(
         self, db, room: Room, lot: Lot, catalog: Catalog, now: datetime
     ) -> dict | None:
-        seats = (
-            await db.scalars(
-                select(Seat).where(
-                    Seat.room_id == room.id,
-                    Seat.bot_profile.is_not(None),
-                )
-            )
-        ).all()
+        seats = await self._bot_seats(db, room.id)
         sold = await self._sold(db, room.id)
         bidders = [self._bidder_view(seat, sold, catalog) for seat in seats]
         player = catalog.players[lot.position - 1]
@@ -448,6 +567,7 @@ class Rooms:
     ) -> dict:
         lot.closed_at = now
         lot.bot_due_at = None
+        lot.bot_intents = None
         complete = lot.position == len(catalog.players)
         if complete:
             room.state = "COMPLETE"

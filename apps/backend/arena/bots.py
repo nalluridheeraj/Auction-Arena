@@ -14,6 +14,8 @@ BOT_NAMES = (
     "Harbor",
 )
 BOT_PROFILES = ("balanced-v1", "value-v1", "coverage-v1")
+NATURAL_PROFILES = ("balanced-v2", "value-v2", "coverage-v2")
+PROFILE_BASE = dict(zip(NATURAL_PROFILES, BOT_PROFILES, strict=True))
 REACTION_GUARD_SECONDS = 0.30
 
 
@@ -31,20 +33,21 @@ def willingness(
 ) -> int:
     has_role = any(acquisition.role == player.role for acquisition in bidder.squad)
     missing = max(0, rules.min_roster - len(bidder.squad))
+    profile = PROFILE_BASE.get(bidder.profile, bidder.profile)
     rating_weight, coverage_bonus = {
         "balanced-v1": (8, 16),
         "value-v1": (7, 4),
         "coverage-v1": (5, 42),
-    }[bidder.profile]
+    }[profile]
     raw = player.reserve + max(0, player.rating - 62) * rating_weight
     if not has_role:
         raw += coverage_bonus
-    if bidder.profile == "value-v1":
+    if profile == "value-v1":
         raw += max(0, rules.reserve * 3 // 2 - player.reserve) + rules.increment
     if missing:
-        initial_floor = 75 if bidder.profile == "balanced-v1" else 77
+        initial_floor = 75 if profile == "balanced-v1" else 77
         if (
-            bidder.profile != "coverage-v1"
+            profile != "coverage-v1"
             and remaining_lots > 4 * rules.max_roster + 4
             and player.rating < initial_floor
         ):
@@ -52,7 +55,7 @@ def willingness(
         raw = max(raw, bidder.purse // missing // 2)
         if remaining_lots <= missing * 2 + 2:
             raw += rules.increment * 4
-    elif bidder.profile == "coverage-v1":
+    elif profile == "coverage-v1":
         if has_role or player.rating < 85:
             return 0
         raw = min(raw, player.reserve + rules.increment * 2)

@@ -32,3 +32,11 @@ Keep a versioned seed, profile IDs, ruleset and dataset checksums, and structure
 The hosted-preview design uses one durable next-action timestamp on the open lot. The timer runner locks the room, checks the current deadline and job eligibility, and evaluates at most nine candidates for that lot. This keeps settlement and bot actions serialized with human bids. The future multi-worker design can move expensive valuation outside the room lock if measurements justify it.
 
 Classic and Sprint both pin fictional dataset versions and individual roster policies. Three profile versions use valuation and role coverage to decide willingness to pay, with supported bids checked by the same eligibility and affordability policy as human bids. A server-only seed and room sequence set reaction times and ties. The minimum-roster reserve uses the edition’s reserve floor. The browser reports an incomplete squad when the target is missed.
+
+### Independent bidding plans
+
+New solo rooms use the v2 bot profiles. Each lot gives a small group of teams a private appointment based on roster need, price, player fit, and the room seed. The same teams can pass different lots, and a lot may draw a single bidder or no bids. A team that takes the lead can make only a limited number of counters after being displaced. Unchanged bidders keep their original appointment when possible, and can drop out when the new price passes their ceiling. High-interest bots occasionally jump one increment within the same rules as human bids.
+
+The open lot stores the private plans and the earliest next appointment in PostgreSQL. The runner rechecks the lot, deadline, and shared bid rules under the room lock. This makes staggered bids and passes recoverable after restart. The original v1 behavior stays pinned to rooms created with those profiles, so a deployment cannot change their opponents mid-game.
+
+The v2 tests cover quiet, single-bidder, and contested lots, timing variation, counter limits, and squad completion across seeded full simulations. The v1 valuation benchmark is kept for the rooms that use those profiles.

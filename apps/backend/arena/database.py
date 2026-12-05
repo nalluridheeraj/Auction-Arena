@@ -181,6 +181,7 @@ class Lot(Base):
     room_id: Mapped[UUID] = mapped_column(ForeignKey("rooms.id"))
     position: Mapped[int] = mapped_column(server_default="1")
     bot_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    bot_intents: Mapped[list[dict] | None] = mapped_column(JSONB(none_as_null=True))
     deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     leader_seat_no: Mapped[int | None]
     leader_amount: Mapped[int | None] = mapped_column(BigInteger)
