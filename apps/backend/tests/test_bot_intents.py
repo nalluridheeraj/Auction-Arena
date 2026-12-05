@@ -89,8 +89,9 @@ def test_lots_have_quiet_single_and_contested_bidding():
         )
     assert {0, 1}.issubset(lots)
     assert any(count >= 3 for count in lots)
+    assert sum(count <= 3 for count in lots) >= len(lots) * 0.65
     assert len({gap // 200 for gap in gaps}) >= 8
-    assert sum(gap >= 2200 for gap in gaps) >= len(gaps) * 0.10
+    assert sum(gap >= 2200 for gap in gaps) >= len(gaps) * 0.25
     assert reached / total >= 0.95
     print(
         f"Deliberating bots reached {reached}/{total} roster targets across 100 full auctions."

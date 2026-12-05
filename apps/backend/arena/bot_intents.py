@@ -63,7 +63,7 @@ def plan_lot(
         due = opened_ms + max(1200, int(duration * fraction))
         if due >= deadline_ms - DEADLINE_BUFFER_MS:
             continue
-        counters = int(interest > 0.28 or needed > 0) + int(interest > 0.82)
+        counters = int(interest > 0.53) + int(interest > 0.91 and player.rating >= 88)
         planned.append(Intent(bidder.seat, ceiling, due, counters))
     return planned
 
