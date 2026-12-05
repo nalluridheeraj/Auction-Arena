@@ -2,7 +2,7 @@
 
 AuctionArena is a mobile-first sports auction simulator and competitive squad-building platform. The first hosted preview targets IPL 2027 on a hard ₹0 monthly budget. The proposed platform supports multiple sports and seasons, with independent rules for auctions, drafts, and transfers.
 
-**Phase 0 · Architecture approved on December 5, 2026.** The approved plan has a hard ₹0 monthly budget. This pull request contains the planning documents. [Approved baseline and remaining decisions](docs/ROADMAP.md#phase-0-approval)
+**Phase 0 · Architecture approved on December 5, 2026.** The approved plan has a hard ₹0 monthly budget. [Approved baseline and remaining decisions](docs/ROADMAP.md#phase-0-approval)
 
 ## Review the proposal
 
@@ -25,4 +25,37 @@ Start with the [product requirements](docs/PRD.md), [system architecture](docs/H
 
 ## Proposed stack
 
-React, TypeScript, Vite, Tailwind CSS, and Zustand for the client. FastAPI, Python, SQLAlchemy, Alembic, and PostgreSQL for the modular monolith. WebSockets and committed PostgreSQL events support the single-instance preview. Redis Streams and Lua are reserved for future multi-instance adapters. Docker and GitHub Actions support local verification and CI. Pytest, Playwright, and k6 cover correctness and performance. The hosted preview uses one Render Free web service, Neon Free PostgreSQL, and GitHub OAuth on the provider URL. No payment method or paid add-on is required for the planned preview. [Free-tier limits](docs/SCALABILITY.md#accounts-and-cost-controls) Runtime versions and development commands will be recorded with the Phase 1 scaffold.
+React, TypeScript, Vite, Tailwind CSS, and Zustand for the client. FastAPI, Python, SQLAlchemy, Alembic, and PostgreSQL for the modular monolith. WebSockets and committed PostgreSQL events support the single-instance preview. Redis Streams and Lua are reserved for future multi-instance adapters. Docker and GitHub Actions support local verification and CI. Pytest, Playwright, and k6 cover correctness and performance. The hosted preview uses one Render Free web service, Neon Free PostgreSQL, and GitHub OAuth on the provider URL. No payment method or paid add-on is required for the planned preview. [Free-tier limits](docs/SCALABILITY.md#accounts-and-cost-controls)
+
+## Phase 1 foundation
+
+The local practice room runs one fictional auction lot with up to two signed-in bidders. Create a lobby, join from a second browser profile, open the lot, and bid. PostgreSQL serializes bids against the current price and deadline. A reconnect resumes from the last confirmed event, and the timer settles the lot once.
+
+### Run locally
+
+From the repository root:
+
+```sh
+docker compose up --build
+```
+
+Open [http://localhost:8000](http://localhost:8000) and choose **Play as Amber**. Create a practice room. Open the same address in a private window, choose **Play as Indigo**, and join the room before Amber opens the lot. Use `docker compose down` to stop the services. The database persists in the Compose volume.
+
+Local development uses Node 24, Python 3.11, and PostgreSQL 18. With an existing local PostgreSQL database, run `npm ci` and `npm run build` from `apps/web`. From `apps/backend`, install `requirements.txt`, set `ARENA_DATABASE_URL` with the `postgresql+psycopg://` scheme, set `ARENA_LOCAL_LOGIN=1`, and run:
+
+```sh
+python -m alembic upgrade head
+python -m uvicorn arena.main:create_app --factory --loop arena.config:selector_loop_factory --host 127.0.0.1 --port 8000 --ws-max-size 8192 --no-access-log
+```
+
+For Vite hot reload, set the backend's `ARENA_ORIGIN` to `http://localhost:5173` and run `npm run dev` from `apps/web`. The Vite server proxies the API, OAuth routes, and WebSockets to port 8000.
+
+### Verify
+
+From `apps/backend`, install `requirements-test.txt`, set `ARENA_TEST_DATABASE_URL` to a disposable loopback PostgreSQL database, and run `python -m pytest -q`. Tests use temporary schemas and run the Alembic migrations for each case. From `apps/web`, run `npm ci` and `npm run build` to check the TypeScript client. GitHub Actions uses standard public-repository runners.
+
+### Hosted preview gate
+
+The GitHub OAuth adapter uses a fixed configured origin, S256 PKCE, one-time state, and an allowlist of GitHub numeric user IDs. A hosted preview requires an HTTPS `ARENA_ORIGIN`, a TLS-verified PostgreSQL URL, `ARENA_GITHUB_CLIENT_ID`, `ARENA_GITHUB_CLIENT_SECRET`, and a comma-separated `ARENA_GITHUB_IDS` allowlist. Register the callback at the configured origin plus `/auth/callback`, use `/health` for liveness, and run migrations from a trusted operator session. Validate the provider quotas, live OAuth loop, and same-origin WSS before hosting. The localhost-only practice sign-in is opt-in. [₹0 hosting plan](docs/SCALABILITY.md#accounts-and-cost-controls)
+
+Phase 2 covers the multi-lot solo game and nine bots. The four-mode launch criteria, broader competition rules, and approved IPL edition remain roadmap gates. [Roadmap](docs/ROADMAP.md)

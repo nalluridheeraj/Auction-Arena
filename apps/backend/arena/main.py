@@ -1,0 +1,265 @@
+import asyncio
+import secrets
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from fastapi import FastAPI, Header, Request, WebSocket
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .config import Settings
+from .errors import ArenaError
+from .identity import SESSION_COOKIE, STATE_COOKIE, Identity, csrf_token
+from .realtime import Delivery, RoomConnection
+from .rooms import Rooms
+
+ROOT = Path(__file__).resolve().parents[3]
+WEB = ROOT / "apps" / "web" / "dist"
+CommandId = Annotated[UUID, Header(alias="Idempotency-Key")]
+
+
+class RoomInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    editionId: Annotated[str, Field(min_length=1, max_length=80)]
+
+
+class LocalInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    player: Literal["amber", "indigo"]
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    engine = create_async_engine(
+        settings.database_url, pool_size=5, max_overflow=0, pool_pre_ping=True
+    )
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    identity, rooms, delivery = (
+        Identity(sessions, settings),
+        Rooms(sessions),
+        Delivery(),
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        worker = asyncio.create_task(delivery.run_timers(rooms))
+        try:
+            yield
+        finally:
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
+            await engine.dispose()
+
+    app = FastAPI(
+        title="AuctionArena",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=[urlsplit(settings.origin).hostname]
+    )
+
+    @app.exception_handler(ArenaError)
+    async def arena_error(_request: Request, exc: ArenaError):
+        return JSONResponse(
+            status_code=exc.status,
+            content={
+                "error": {
+                    "code": exc.code,
+                    "message": str(exc),
+                    "retryable": exc.retryable,
+                }
+            },
+        )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(_request: Request, _exc: SQLAlchemyError):
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "code": "TEMPORARY_UNAVAILABLE",
+                    "message": "The auction is temporarily unavailable.",
+                    "retryable": True,
+                }
+            },
+        )
+
+    async def authenticate(request: Request, mutate: bool = False):
+        token = request.cookies.get(SESSION_COOKIE)
+        account = await identity.account(token)
+        if account is None:
+            raise ArenaError("UNAUTHENTICATED", "Sign in to continue.", 401)
+        if mutate:
+            require_origin(request)
+            if not secrets.compare_digest(
+                request.headers.get("x-csrf-token", ""), csrf_token(token)
+            ):
+                raise ArenaError("CSRF_INVALID", "Reload and try again.", 403)
+        return account, token
+
+    def require_origin(request: Request) -> None:
+        if request.headers.get("origin") != settings.origin:
+            raise ArenaError("ORIGIN_INVALID", "Origin is not allowed.", 403)
+
+    def session_cookie(response, token: str) -> None:
+        response.set_cookie(
+            SESSION_COOKIE,
+            token,
+            max_age=43200,
+            httponly=True,
+            secure=settings.secure_cookies,
+            samesite="lax",
+            path="/",
+        )
+        response.headers["Cache-Control"] = "no-store"
+
+    @app.get("/health")
+    async def health():
+        return {"status": "ok"}
+
+    @app.get("/ready")
+    async def ready():
+        async with sessions() as db:
+            await db.execute(text("SELECT 1"))
+        return {"status": "ok"}
+
+    @app.get("/api/v1/config")
+    async def configuration():
+        return {
+            "localSignIn": settings.local_login,
+            "githubSignIn": bool(settings.github_client_id),
+        }
+
+    @app.get("/api/v1/session")
+    async def session(request: Request):
+        actor, token = await authenticate(request)
+        return JSONResponse(
+            {"account": {"name": actor.display_name}, "csrfToken": csrf_token(token)},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/auth/local")
+    async def local_login(request: Request, body: LocalInput):
+        if not settings.local_login:
+            raise ArenaError("NOT_FOUND", "Sign-in route unavailable.", 404)
+        require_origin(request)
+        token = await identity.login(
+            "local",
+            body.player,
+            body.player.title(),
+            request.cookies.get(SESSION_COOKIE),
+        )
+        response = JSONResponse({"signedIn": True})
+        session_cookie(response, token)
+        return response
+
+    @app.get("/auth/login")
+    async def github_login():
+        state, url = await identity.github_start()
+        response = RedirectResponse(url, status_code=303)
+        response.set_cookie(
+            STATE_COOKIE,
+            state,
+            max_age=600,
+            httponly=True,
+            secure=settings.secure_cookies,
+            samesite="lax",
+            path="/auth/callback",
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/auth/callback")
+    async def github_callback(request: Request, code: str = "", state: str = ""):
+        token = await identity.github_finish(
+            code,
+            state,
+            request.cookies.get(STATE_COOKIE),
+            request.cookies.get(SESSION_COOKIE),
+        )
+        response = RedirectResponse("/", status_code=303)
+        response.delete_cookie(STATE_COOKIE, path="/auth/callback")
+        session_cookie(response, token)
+        return response
+
+    @app.post("/auth/logout")
+    async def logout(request: Request):
+        _, token = await authenticate(request, mutate=True)
+        await identity.logout(token)
+        response = JSONResponse(
+            {"signedIn": False}, headers={"Cache-Control": "no-store"}
+        )
+        response.delete_cookie(SESSION_COOKIE, path="/")
+        return response
+
+    @app.get("/api/v1/editions")
+    async def editions(request: Request):
+        await authenticate(request)
+        return {"editions": await rooms.editions()}
+
+    @app.get("/api/v1/rooms")
+    async def public_rooms(request: Request):
+        await authenticate(request)
+        return {"rooms": await rooms.discover()}
+
+    @app.post("/api/v1/rooms", status_code=201)
+    async def create_room(
+        request: Request, body: RoomInput, idempotency_key: CommandId
+    ):
+        actor, _ = await authenticate(request, mutate=True)
+        result, event = await rooms.create(actor.id, idempotency_key, body.editionId)
+        delivery.publish(event)
+        return result
+
+    @app.post("/api/v1/rooms/{room_id}/join")
+    async def join_room(request: Request, room_id: UUID, idempotency_key: CommandId):
+        actor, _ = await authenticate(request, mutate=True)
+        result, event = await rooms.lobby_command(
+            room_id, actor.id, idempotency_key, "join"
+        )
+        delivery.publish(event)
+        return result
+
+    @app.post("/api/v1/rooms/{room_id}/start")
+    async def start_room(request: Request, room_id: UUID, idempotency_key: CommandId):
+        actor, _ = await authenticate(request, mutate=True)
+        result, event = await rooms.lobby_command(
+            room_id, actor.id, idempotency_key, "start"
+        )
+        delivery.publish(event)
+        delivery.jobs_changed.set()
+        return result
+
+    @app.get("/api/v1/rooms/{room_id}")
+    async def snapshot(request: Request, room_id: UUID):
+        actor, _ = await authenticate(request)
+        return (await rooms.sync(room_id, actor.id, None))[0]
+
+    @app.websocket("/ws/v1/rooms/{room_id}")
+    async def socket(ws: WebSocket, room_id: UUID):
+        try:
+            await RoomConnection(ws, rooms, identity, delivery).run(room_id)
+        except SQLAlchemyError:
+            await ws.close(code=1013)
+
+    if (WEB / "index.html").is_file():
+        app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
+
+        @app.get("/", include_in_schema=False)
+        async def home():
+            return FileResponse(
+                WEB / "index.html", headers={"Cache-Control": "no-cache"}
+            )
+
+    return app
