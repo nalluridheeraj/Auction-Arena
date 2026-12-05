@@ -1,10 +1,10 @@
 # Roadmap and decisions
 
-Status **Phase 0 proposed for approval** · **₹0 monthly budget** · Owners are roles to assign before implementation.
+Status **Phase 0 architecture approved** · **₹0 monthly budget** · Owners are roles to assign for implementation.
 
 ## Phase 0 approval
 
-Approve the modular monolith, PostgreSQL command authority, versioned rules and data, and the admission-capped free-tier preview. All hosted accounts must remain on permanent Free plans with no payment method or add-ons. Record approval and remaining decisions in this PR before starting implementation.
+The project owner approved the free-tier architecture baseline on December 5, 2026. The baseline covers the modular monolith, PostgreSQL command authority, versioned rules and data, and the admission-capped preview. All hosted accounts must remain on permanent Free plans with no payment method or add-ons. The preview admission caps and performance figures are targets to verify. IPL edition rules, no-cost data rights, privacy, and launch readiness retain their own decisions and gates.
 
 | Decision | Proposed position | Resolve by |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Approve the modular monolith, PostgreSQL command authority, versioned rules and 
 
 | Phase | Deliverables | Exit evidence |
 | --- | --- | --- |
-| 0 · Architecture | Review this documentation, adopt the hard ₹0 budget, and assign owners. | Written architecture approval. |
+| 0 · Architecture | Review the architecture and adopt the hard ₹0 budget. | Architecture approval recorded on December 5, 2026. |
 | 1 · Foundation | Scaffold UI, backend, local Docker, public-repo CI, GitHub OAuth adapter, migrations and room module. Prove commit-to-WebSocket using synthetic data. | Clean checkout runs locally. Concurrency, lost acknowledgements, and replay pass on real PostgreSQL. Verify account quotas and same-origin WSS before hosting. |
 | 2 · Playable solo | Deliver versioned rules and datasets, auction lifecycle, mobile auction UI and squad results, with one human plus nine bots. | Complete a seeded game, meet the bot benchmark, and pass core concurrency gates on two synthetic rulesets. |
 | 3 · Multiplayer preview | Deliver public discovery within the cohort, private lobbies, hybrid fill, cross-device resume and access controls. | All four mode journeys pass. Restart, cold start, quotas and reconnect are exercised at pilot size. |

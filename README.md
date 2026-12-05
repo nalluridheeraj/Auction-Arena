@@ -2,7 +2,7 @@
 
 AuctionArena is a mobile-first sports auction simulator and competitive squad-building platform. The first hosted preview targets IPL 2027 on a hard ₹0 monthly budget. The proposed platform supports multiple sports and seasons, with independent rules for auctions, drafts, and transfers.
 
-**Phase 0 · Architecture proposed for approval.** This repository currently contains planning documents. Implementation starts after explicit architecture approval.
+**Phase 0 · Architecture approved on December 5, 2026.** The approved plan has a hard ₹0 monthly budget. This pull request contains the planning documents. [Approved baseline and remaining decisions](docs/ROADMAP.md#phase-0-approval)
 
 ## Review the proposal
 

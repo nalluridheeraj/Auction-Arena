@@ -2,7 +2,7 @@
 
 ## Phase gate
 
-The [roadmap](docs/ROADMAP.md) defines the current scope. During Phase 0, changes are limited to architecture and planning documents. Start application code, dependencies, schema migrations, CI workflows, and infrastructure after the architecture owner explicitly approves Phase 0. Record decision changes in the roadmap and update the affected documents together.
+The [roadmap](docs/ROADMAP.md) records Phase 0 approval and defines the phase gates. Keep the Phase 0 pull request focused on architecture and planning. Begin application code, dependencies, schema migrations, CI workflows, and hosting setup in separate Phase 1 changes. Record decision changes in the roadmap and update the affected documents together.
 
 ## Architecture invariants
 
