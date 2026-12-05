@@ -1,0 +1,37 @@
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: arena
+      POSTGRES_USER: arena
+      POSTGRES_PASSWORD: arena
+    volumes:
+      - arena_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U arena -d arena"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  app:
+    build: .
+    environment:
+      ARENA_DATABASE_URL: postgresql+psycopg://arena:arena@database:5432/arena
+      ARENA_ORIGIN: http://localhost:8000
+      ARENA_LOCAL_LOGIN: "1"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/ready', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && exec uvicorn arena.main:create_app --factory --host 0.0.0.0 --port 8000 --workers 1 --ws-max-size 8192 --no-access-log
+volumes:
+  arena_data:
