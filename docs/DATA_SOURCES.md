@@ -1,6 +1,6 @@
 # Data sources and verification
 
-Source review **December 5, 2026** · IPL 2027 season · [Launch decisions](ROADMAP.md#phase-0-approval)
+Source review **December 6, 2026** · IPL 2027 season · [Launch decisions](ROADMAP.md#phase-0-approval)
 
 ## Source register
 
@@ -13,7 +13,13 @@ Source review **December 5, 2026** · IPL 2027 season · [Launch decisions](ROAD
 | Match statistics and identity match | Cricsheet match data and Register are candidates. The publisher documents ODC Attribution for JSON/YAML/CSV match data and CC BY 4.0 for XML. Check each actual archive and the Register separately. Cross-check derived values against official scorecards using compatible definitions and coverage. [Match data](https://cricsheet.org/matches/) · [Licensing announcement](https://cricsheet.org/article/licensing-and-venues-registry/) · [Register](https://cricsheet.org/register/) |
 | Branding, artwork, photographs | Obtain separate rights for game use or use original text-first assets. Confirm governing terms before integrating official site material or a third-party feed. [IPL terms](https://www.iplt20.com/terms-and-conditions) |
 
-One discrepancy already needs review. The November 18 retention advisory gives MI a remaining purse of ₹32.60 crore, while the November 25 register and current auction overview show ₹32.25 crore. Reconcile the effective version against an approved official baseline before publishing the starting purse and its supporting calculation. Keep both source versions in provenance. [Retention advisory](https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced) · [Auction register](https://www.iplt20.com/news/article/1-220-players-feature-on-auction-register-for-tata-ipl-2027-player-auction) · [Auction overview](https://www.iplt20.com/auction/2027)
+The November 18 retention advisory records a ₹32.60 crore purse for Mumbai Indians. The November 25 registration advisory and the auction overview reviewed December 6 agree on ₹30.25 crore. Use the later figure for the pre-auction snapshot, which totals ₹295.60 crore across the ten teams, and retain both dated values in provenance. [Retention advisory](https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced) · [Auction register](https://www.iplt20.com/news/article/1-220-players-feature-on-auction-register-for-tata-ipl-2027-player-auction) · [Auction overview](https://www.iplt20.com/auction/2027)
+
+## IPL 2027 pre-auction snapshot
+
+The December 3 shortlist contains 282 entries, including 208 Indian and 74 overseas players. The retention list records 184 players across the ten franchises. The later purse table and event page show 66 open slots, of which 25 are overseas slots. The December 16 auction results are still pending. [Official shortlist announcement](https://www.iplt20.com/news/article/tata-ipl-2027-player-auction-list-announced) · [2027 auction overview](https://www.iplt20.com/auction/2027)
+
+For recent form, use up to 50 covered men's T20 matches per player across domestic and international competitions. Record the match IDs, cutoff, sample dates, actual count and metric definitions. A partial sample carries its actual match count. Report unavailable form explicitly for players without independently attributable scorecards. The form window measures archive coverage, while the auction PDF lists official caps and IPL appearances. [Cricsheet downloads](https://cricsheet.org/downloads/) · [Cricsheet Register](https://cricsheet.org/register/)
 
 ## Ingest, verify, and publish
 

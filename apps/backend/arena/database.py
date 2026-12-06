@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     MetaData,
+    String,
     UniqueConstraint,
     text,
 )
@@ -65,6 +66,12 @@ class Edition(Base):
         CheckConstraint(
             "duration_seconds > 0 AND capacity BETWEEN 1 AND 10", name="limits"
         ),
+        CheckConstraint("mode IN ('multiplayer', 'solo')", name="mode"),
+        CheckConstraint(
+            "min_roster >= 0 AND max_roster >= GREATEST(min_roster, 1) "
+            "AND role_limit BETWEEN 1 AND max_roster",
+            name="roster_policy",
+        ),
     )
 
     id: Mapped[str] = mapped_column(primary_key=True)
@@ -76,6 +83,29 @@ class Edition(Base):
     increment: Mapped[int] = mapped_column(BigInteger)
     duration_seconds: Mapped[int]
     capacity: Mapped[int]
+    mode: Mapped[str] = mapped_column(server_default="multiplayer")
+    ruleset_id: Mapped[str] = mapped_column(server_default="practice-rules-v1")
+    dataset_id: Mapped[str] = mapped_column(server_default="practice-data-v1")
+    min_roster: Mapped[int] = mapped_column(server_default="0")
+    max_roster: Mapped[int] = mapped_column(server_default="1")
+    role_limit: Mapped[int] = mapped_column(server_default="1")
+    season: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
+
+
+class Athlete(Base):
+    __tablename__ = "edition_athletes"
+    __table_args__ = (
+        CheckConstraint(
+            "position > 0 AND reserve > 0 AND rating BETWEEN 0 AND 100", name="player"
+        ),
+    )
+
+    edition_id: Mapped[str] = mapped_column(ForeignKey("editions.id"), primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    role: Mapped[str]
+    reserve: Mapped[int] = mapped_column(BigInteger)
+    rating: Mapped[int]
 
 
 class Room(Base):
@@ -84,6 +114,12 @@ class Room(Base):
         CheckConstraint("state IN ('LOBBY', 'ACTIVE', 'COMPLETE')", name="state"),
         CheckConstraint("last_seq >= 0", name="seq"),
         Index("ix_rooms_state_id", "state", "id"),
+        UniqueConstraint("join_code", name="uq_rooms_join_code"),
+        Index(
+            "ix_rooms_next_lot",
+            "next_lot_at",
+            postgresql_where=text("next_lot_at IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
@@ -91,19 +127,29 @@ class Room(Base):
     host_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
     state: Mapped[str]
     last_seq: Mapped[int] = mapped_column(BigInteger, default=0)
+    bot_seed: Mapped[int | None] = mapped_column(BigInteger)
+    join_code: Mapped[str | None] = mapped_column(String(8))
+    schedule: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    next_lot_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Seat(Base):
     __tablename__ = "room_seats"
     __table_args__ = (
         UniqueConstraint("room_id", "account_id"),
+        UniqueConstraint("room_id", "team_code", name="uq_room_team"),
         CheckConstraint("remaining_budget >= 0", name="budget"),
         CheckConstraint("seat_no BETWEEN 1 AND 10", name="seat_no"),
+        CheckConstraint(
+            "(account_id IS NULL) <> (bot_profile IS NULL)", name="controller"
+        ),
     )
 
     room_id: Mapped[UUID] = mapped_column(ForeignKey("rooms.id"), primary_key=True)
     seat_no: Mapped[int] = mapped_column(primary_key=True)
-    account_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
+    account_id: Mapped[UUID | None] = mapped_column(ForeignKey("accounts.id"))
+    bot_profile: Mapped[str | None]
+    team_code: Mapped[str | None]
     remaining_budget: Mapped[int] = mapped_column(BigInteger)
 
 
@@ -123,10 +169,27 @@ class Lot(Base):
             "deadline",
             postgresql_where=text("closed_at IS NULL"),
         ),
+        UniqueConstraint("room_id", "position"),
+        Index(
+            "ix_auction_lots_one_open",
+            "room_id",
+            unique=True,
+            postgresql_where=text("closed_at IS NULL"),
+        ),
+        Index(
+            "ix_auction_lots_bot_due",
+            "bot_due_at",
+            postgresql_where=text("bot_due_at IS NOT NULL"),
+        ),
+        CheckConstraint("position > 0", name="position"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
-    room_id: Mapped[UUID] = mapped_column(ForeignKey("rooms.id"), unique=True)
+    room_id: Mapped[UUID] = mapped_column(ForeignKey("rooms.id"))
+    position: Mapped[int] = mapped_column(server_default="1")
+    player_position: Mapped[int | None]
+    bot_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    bot_intents: Mapped[list[dict] | None] = mapped_column(JSONB(none_as_null=True))
     deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     leader_seat_no: Mapped[int | None]
     leader_amount: Mapped[int | None] = mapped_column(BigInteger)

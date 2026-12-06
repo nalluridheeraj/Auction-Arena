@@ -1,0 +1,97 @@
+.season { display:grid; gap:18px; min-width:0; }
+.eyebrow { font-size:.79rem; font-weight:600; color:var(--arena-accent); }
+.season-heading { display:grid; gap:20px; padding-bottom:18px; border-bottom:1px solid var(--arena-border); }
+.season-hero { min-width:0; }
+.hero-copy h1 { font-size:clamp(2.05rem,5.1vw,3.4rem); margin-block:5px 0; }
+.snapshot-date { margin-top:8px; font-size:.86rem; }
+.season-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.season-totals > div {
+  display:flex; flex-direction:column-reverse; justify-content:flex-end; padding-inline:8px;
+}
+.season-totals > div:first-child { padding-inline-start:0; }
+.season-totals > div + div { border-left:1px solid var(--arena-border); }
+.season-totals dt { font-size:.77rem; white-space:nowrap; }
+.season-totals dd { font-size:1.3rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.franchises { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.franchises button {
+  display:grid; gap:4px; align-content:start; text-align:left; min-width:0; min-height:70px;
+  padding:10px; background:var(--arena-inset); border:1px solid var(--arena-border); border-radius:8px; cursor:pointer;
+}
+.franchises button:hover { border-color:#647fa8; }
+.franchises button[aria-pressed=true] { background:#1c2d49; border-color:#8baef2; }
+.team-option-line { display:flex; justify-content:space-between; align-items:baseline; gap:5px; }
+.team-code { font-size:.86rem; font-weight:690; }
+.team-purse { font-size:.81rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.team-option-name { color:var(--arena-muted); font-size:.77rem; line-height:1.35; }
+.team-preview,.my-team { display:flex; gap:10px; flex-direction:column; padding:15px; background:var(--arena-inset); border:1px solid var(--arena-border); border-radius:8px; }
+.team-preview p,.my-team span,.guide,.recent,.candidate-list p { font-size:.85rem; }
+.my-team { gap:2px; margin-bottom:18px; }
+.my-team span { color:var(--arena-muted); }
+.guide { margin-top:8px; }
+.guide summary,.guide a { color:var(--arena-accent); cursor:pointer; }
+.guide a { text-decoration:underline; }
+.guide p { margin-top:9px; }
+.recent { margin-top:14px; border-top:1px solid var(--arena-border); padding-top:12px; }
+.recent dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(83px,1fr)); gap:12px; margin:14px 0; }
+.recent dd { font-weight:750; font-variant-numeric:tabular-nums; }
+.member { grid-column:1/-1; padding:0 6px; border-radius:8px; background:var(--arena-inset); min-width:0; }
+.member summary { padding:5px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px; }
+.nominations { display:grid; gap:12px; }
+.nominations input[type=search] { width:100%; padding:12px; border:1px solid #4a5a71; border-radius:7px; }
+.nominations .actions { margin:0; }
+.candidate-list { max-height:38vh; overflow:auto; }
+.candidate-list label { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 3px; border-bottom:1px solid var(--arena-border); cursor:pointer; font-size:.9rem; }
+.candidate-list input { width:20px; height:20px; accent-color:var(--arena-accent); }
+@media (min-width:600px) {
+  .franchises { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .team-preview { flex-direction:row; align-items:center; justify-content:space-between; }
+}
+@media (min-width:820px) {
+  .season-heading { grid-template-columns:1fr minmax(320px,auto); align-items:end; }
+  .season-totals > div { padding-inline:20px; }
+  .franchises { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .franchises button { padding:12px; }
+}
+@media (max-width:420px) {
+  .account span { display:none; }
+  .room-heading h1 { font-size:1.55rem; }
+}
+.shortlist input { width:100%; padding:12px; border:1px solid #4a5a71; border-radius:7px; margin-top:12px; }
+.shortlist-results { display:grid; gap:4px; max-height:42vh; overflow:auto; margin-top:6px; }
+.shortlist-results .member { padding-inline:10px; }
+.bid-context,.dock-restriction { display:none; }
+.player-form > summary { display:list-item; padding-block:11px; min-height:44px; }
+.shortlist input,.nominations input[type=search] { font-size:16px; }
+button,input[type=checkbox],summary { touch-action:manipulation; }
+.member > summary,.franchises button { min-height:44px; }
+@media (max-width:650px) {
+  .shell.has-live-bid { padding-bottom:calc(172px + env(safe-area-inset-bottom)); }
+  .bid-dock {
+    position:fixed; z-index:5; left:0; right:0; bottom:0;
+    display:grid; gap:6px; padding:8px max(14px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    background:var(--arena-panel); border-top:1px solid var(--arena-border);
+  }
+  .bid-context { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.88rem; }
+  .bid-context strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dock-clock { white-space:nowrap; font-weight:750; font-variant-numeric:tabular-nums; }
+  .clock-low { color:#ffcf8e; }
+  .dock-restriction { display:block; font-size:.8rem; }
+  .inline-restriction { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .topbar { min-height:63px; }
+  .my-team { padding:8px 12px; margin-bottom:12px; }
+  .live-lot .price-grid { margin-block:14px; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
+.rule-list { list-style:disc; padding-inline-start:19px; margin-top:9px; color:var(--arena-muted); }
+.rule-list li { margin-block:7px; }
+.sign-in-panel .hero-copy h1 { font-size:clamp(1.9rem,4.5vw,2.85rem); }
+.sign-in-panel .actions { margin:0; }
+@media (max-width:380px) {
+  .franchises button { padding-inline:8px; }
+  .team-purse { font-size:.76rem; }
+  .snapshot-date { font-size:.79rem; }
+}
+.auction-formats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.auction-formats button { display:grid; justify-content:start; gap:3px; min-height:62px; text-align:left; }
+.auction-formats button span { color:var(--arena-muted); font-size:.78rem; font-weight:450; }
+.auction-formats [aria-pressed=true] { border-color:var(--arena-accent); background:#1c2d49; }
