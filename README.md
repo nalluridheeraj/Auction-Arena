@@ -56,9 +56,9 @@ From `apps/backend`, install `requirements-test.txt`, set `ARENA_TEST_DATABASE_U
 
 ### Hosted preview
 
-The Render Blueprint in `render.yaml` defines one **Free** Docker service in Singapore with automatic deploys off. Use a Render Hobby workspace with no payment method and a dedicated Neon Free database. Render supplies the service origin through `RENDER_EXTERNAL_URL`. Set the variables marked for input in the Blueprint dashboard. Keep credentials out of the repository and chat.
+The Render Blueprint in `render.yaml` defines one **Free** Docker service in Singapore with automatic deploys off. Use a Render Hobby workspace with no payment method and a dedicated Neon Free database. Render supplies the service origin through `RENDER_EXTERNAL_URL`. Set the environment variables listed in `render.yaml` in the Render dashboard. For manual setup from the public Git repository, match the Blueprint settings and turn off automatic deploys. Keep credentials out of the repository and chat.
 
-Use the direct Neon connection string with the `postgresql+psycopg://` scheme and `sslmode=verify-full&sslrootcert=system`. The startup command verifies the database configuration, rejects IPL research data, and applies the schema before the `/ready` health check can pass. Register the GitHub OAuth callback against the exact assigned Render URL. Add only the numeric GitHub IDs for the host and invited testers to the cohort.
+Use the direct Neon connection string with the `postgresql+psycopg://` scheme and `sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt` for the Debian-based image. The startup command verifies the database configuration, rejects IPL research data, and applies the schema before the `/ready` health check can pass. Register the GitHub OAuth callback against the exact assigned Render URL. Add only the numeric GitHub IDs for the host and invited testers to the cohort.
 
 For the external smoke test, sign in on two devices using distinct allowlisted accounts. Create a **Practice room**, share its room link, join it on the second device, place a bid, and reload the second device to confirm the same room state. The hosted test uses fictional players. IPL imports stay local until publication clearance.
 
