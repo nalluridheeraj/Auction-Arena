@@ -21,6 +21,19 @@ The December 3 shortlist contains 282 entries, including 208 Indian and 74 overs
 
 For recent form, use up to 50 covered men's T20 matches per player across domestic and international competitions. Record the match IDs, cutoff, sample dates, actual count and metric definitions. A partial sample carries its actual match count. Report unavailable form explicitly for players without independently attributable scorecards. The form window measures archive coverage, while the auction PDF lists official caps and IPL appearances. [Cricsheet downloads](https://cricsheet.org/downloads/) · [Cricsheet Register](https://cricsheet.org/register/)
 
+## December 7, 2026 public release review
+
+| Source | Verified coverage and reuse decision |
+| --- | --- |
+| Cricsheet match JSON and People Register | The IPL archive includes an ODC Attribution notice. The archive checked on December 7 contained 74 IPL 2026 matches and 202 distinct Cricsheet IDs in the recorded match squads. Use it with attribution for player identity and covered match statistics. Auction eligibility, reserve prices, the 2027 retention list and purses require other sources. [Match archive](https://cricsheet.org/matches/) · [Register](https://cricsheet.org/register/) · [License](https://cricsheet.org/licensing/) |
+| 2025 auction-list export on Kaggle | The uploader labels the file CDLA-Sharing 1.0. The CSV retains the official IPL document ID, title and column structure. Upstream permission to publish that list was not established, and the candidate is an earlier source version than the local fresh-squad baseline. [Kaggle listing](https://www.kaggle.com/datasets/bhadramohit/tata-ipl-auction-list2025-dataset) · [License terms](https://cdla.dev/sharing-1-0/) · [IPL terms](https://www.iplt20.com/terms-and-conditions) |
+| 2026 auction and squad candidates on Kaggle | The CC0 mini-auction CSV has 77 completed purchases and sale prices. The 2026 squad CSV has 161 rows. These files do not establish the full 369-player shortlist or all squad and replacement records. [Auction purchases](https://www.kaggle.com/datasets/amanpatel111/ipl-auction-player-dataset) · [Squad data](https://www.kaggle.com/datasets/kulkarniparth09/ipl-2026-squad-stats-players-roles-and-auctions) |
+| 2027 Mini Auction | The December 3 official shortlist has 282 players. The personnel-change article covers retentions and trades, but its auction section does not contain the full shortlist. No source reviewed supplied the complete shortlist, reserves, retentions and purses with verified public reuse rights. [Official shortlist](https://www.iplt20.com/news/article/tata-ipl-2027-player-auction-list-announced) · [Personnel changes](https://en.wikipedia.org/wiki/List_of_2027_Indian_Premier_League_personnel_changes) |
+
+Audited Cricsheet IPL JSON ZIP SHA-256: `46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495`.
+
+Both IPL editions remain local pending clearance for the missing fields. The hosted guest preview uses fictional data. A fresh-squad edition drawn only from match appearances would have a different player pool and would need its own label and explicit approval.
+
 ## Ingest, verify, and publish
 
 1. Log origin, owner, format, permissions and attribution obligations per source and intended use. Obtain approval for ingestion, storage, derived statistics and public display. The ₹0 preview requires permission or a license with no fee for the intended use. Retain raw bytes only where permitted, in a restricted immutable archive, and record retrieval timestamp, effective date, checksum and version even for manual reviews.
