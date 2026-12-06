@@ -5,6 +5,8 @@ export interface Edition {
   label: string
   teams?: { code: string; name: string; purse: string; size: number; overseas: number }[]
   poolSize?: number
+  scored?: boolean
+  classifiedRetained?: number
   asOf?: string
   overseasLimit?: number
   acceleratedAfter?: number

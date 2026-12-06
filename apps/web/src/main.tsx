@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import { api, ApiError, mutation, type Config, type Edition, type Lobby, type Session, type SoloRoom } from "./api"
 import { useAuctionRoom, useRoomState } from "./room"
 import "./style.css"
+import { OverallStats, PlayerStyle, SquadExplorer, StrengthResults } from "./squads"
 import { Guide, Nominations, Recent, Roster, SeasonHero, SeasonPicker, rupees } from "./season"
 
 const price = new Intl.NumberFormat("en-IN")
@@ -66,6 +67,7 @@ function App() {
 
   function navigate(id: string | null) {
     const url = new URL(location.href)
+    url.hash = ""
     if (id) url.searchParams.set("room", id)
     else url.searchParams.delete("room")
     history.pushState(null, "", url)
@@ -103,6 +105,10 @@ function App() {
   const own = room?.seats.find(seat => seat.seat === room.yourSeat)
   const practice = editions.find(edition => edition.mode === "multiplayer")
   const soloEditions = editions.filter(edition => edition.mode === "solo")
+  const seasons = soloEditions.filter(edition => edition.teams?.length)
+    .sort((a, b) => (b.asOf ?? "").localeCompare(a.asOf ?? "") || Number(Boolean(b.scored)) - Number(Boolean(a.scored)) ||
+      (b.classifiedRetained ?? 0) - (a.classifiedRetained ?? 0))
+    .filter((edition, index, all) => index === all.findIndex(other => other.label === edition.label))
   const squad = own?.squad ?? []
   const season = room?.unit === "INR_LAKH"
   const money = season ? rupees : credits
@@ -174,7 +180,7 @@ function App() {
           </section>
         ) : !roomId ? (
           <>
-            {soloEditions.filter(e => e.teams?.length).map(e =>
+            {seasons.map(e =>
               <SeasonPicker key={e.id} edition={e} busy={busy} choose={create}/>)}
             <section className="intro panel">
               <h2>Fictional solo auctions</h2>
@@ -224,7 +230,8 @@ function App() {
             </div>
             {room && (
               <div className="auction-grid">
-                <section className="panel live-lot">
+                <section className="panel live-lot" id="auction-lot">
+                  {season && <div className="room-quick"><a className="squads-link" href="#room-squads">View all squads ↓</a></div>}
                   {season && own && <div className="my-team">
                     <strong>{own.name} · {money(own.remainingMinor)} left</strong>
                     <span>{squad.length}/{room.maxRoster} squad · {overseas}/{room.overseasLimit} overseas</span>
@@ -237,12 +244,13 @@ function App() {
                         mutation(session.csrfToken, { stage: room.pendingRound, positions }))
                     })}/> : room.status === "COMPLETE" && room.mode === "solo" ? (
                     <div className="result-summary">
+                      {room.results ? <StrengthResults results={room.results} own={room.yourSeat}/> : <>
                       <h2>{season ? (squad.length < room.minRoster ? "Squad below IPL minimum" :
                         squad.length > room.maxRoster || overseas > (room.overseasLimit ?? 0) ? "Squad over IPL limit" : "Squad meets IPL limits") :
                         squad.length >= room.minRoster ? "Squad target reached" : "Squad target missed"}</h2>
                       <p>{squad.length} players · {season ? "Minimum " : "Target "}{room.minRoster}{season &&
                         " · " + overseas + "/" + room.overseasLimit + " overseas"} · {money(own?.remainingMinor ?? "0")} left</p>
-                      <Roster players={squad} money={money}/>
+                      <Roster players={squad} money={money}/></>}
                       <button className="secondary" onClick={() => navigate(null)}>Back to lobby</button>
                     </div>
                   ) : lot ? (
@@ -264,6 +272,7 @@ function App() {
                         <div className={season ? "bid-dock" : undefined}>
                           {season && <div className="bid-context">
                             <strong>{lot.athlete}</strong>
+                            <a className="squads-link" href="#room-squads">Squads</a>
                             <span aria-hidden="true" className={remaining <= 5 ? "dock-clock clock-low" : "dock-clock"}>{remaining}s</span>
                           </div>}
                           <button className="primary bid" disabled={!canBid} onClick={bid}>
@@ -277,7 +286,9 @@ function App() {
                         : !lot.closed && own && leader === own ? "You’re leading." : bidBlock || feedback || (lot.closed && !leader ? "Lot unsold." : "")}</p>
                       {season && <details className="guide player-form" open={lot.closed}>
                         <summary>Player profile and T20 form</summary>
-                        <p className="edition">{[lot.category, lot.hand, lot.bowling, lot.iplMatches != null ? lot.iplMatches + " IPL matches listed" : null].filter(Boolean).join(" · ")}</p>
+                        <p className="edition">{[lot.category, lot.iplMatches != null ? lot.iplMatches + " IPL matches listed" : null].filter(Boolean).join(" · ")}</p>
+                        <PlayerStyle player={lot}/>
+                        {lot.overall !== undefined && <OverallStats player={lot}/>}
                         <Recent form={lot.form}/>
                       </details>}
                     </>
@@ -303,14 +314,13 @@ function App() {
                 </section>
                 <aside className="panel seats" id="room-squads">
                   <h2>{room.mode === "solo" ? "Squads and purses" : "Bidder purses"}</h2>
-                  {room.seats.map(seat => room.mode === "solo" ? (
+                  {season ? <SquadExplorer key={room.roomId} seats={room.seats} own={room.yourSeat}
+                    overseasLimit={room.overseasLimit} maxRoster={room.maxRoster} complete={room.status === "COMPLETE"}/> : room.seats.map(seat => room.mode === "solo" ? (
                     <details className="squad" key={seat.seat}>
                       <summary>
                         <span><strong>{seat.name}</strong>{seat.bot ? <small className="bot-label">Bot</small> : " (you)"}</span>
                         <span>{(seat.squad ?? []).length} / {room.maxRoster} · {money(seat.remainingMinor)}</span>
                       </summary>
-                      {season && <p className="edition">{seat.franchise} · {seat.squad?.filter(p => p.overseas).length}/{room.overseasLimit} overseas
-                        {room.status === "COMPLETE" && (seat.squad?.length ?? 0) < room.minRoster && " · Below minimum"}</p>}
                       <Roster players={seat.squad ?? []} money={money}/>
                     </details>
                   ) : (

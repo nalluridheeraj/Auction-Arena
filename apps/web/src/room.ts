@@ -16,13 +16,33 @@ export interface Form {
   credited_stumpings: number
 }
 
-interface PlayerInfo {
+export interface Overall {
+  matchCount: number
+  firstMatch: string
+  lastMatch: string
+  battingInnings: number
+  runs: number
+  ballsFaced: number
+  dismissals: number
+  bowlingInnings: number
+  ballsBowled: number
+  runsConceded: number
+  wickets: number
+}
+
+export interface PlayerInfo {
+  roleGroup?: "BAT" | "BOWL" | "AR" | null
+  keeper?: boolean
+  playingRole?: string | null
+  bowlingType?: "Pace" | "Spin" | null
+  profileSource?: string | null
+  overall?: Overall | null
   overseas?: boolean
   country?: string
   setCode?: string
   category?: string
-  hand?: string
-  bowling?: string
+  hand?: string | null
+  bowling?: string | null
   iplMatches?: number | null
   form?: Form | null
 }
@@ -67,7 +87,30 @@ interface Lot extends PlayerInfo {
   closed: boolean
 }
 
+export interface TeamStrength {
+  seat: number
+  code: string
+  franchise: string
+  strength: number
+  batting: number
+  bowling: number
+  depth: number
+  eligible: boolean
+  keeper: boolean
+  squadSize: number
+  covered: number
+  squadCovered: number
+  xi: { name: string; slot: "BAT" | "BOWL"; overseas: boolean; keeper: boolean }[]
+}
+
+export interface AuctionResults {
+  method: string
+  teams: TeamStrength[]
+  winners: number[]
+}
+
 interface Round {
+  results?: AuctionResults
   stage?: "opening" | "accelerated" | "recall"
   pendingRound?: "accelerated" | "recall" | null
   candidates?: Candidate[]
@@ -153,6 +196,7 @@ function applyEvent(room: Room, event: RoomEvent): Room {
     case "lot.closed":
       return {
         ...room, stage: event.data.stage, pendingRound: event.data.pendingRound, candidates: event.data.candidates,
+        results: event.data.results ?? room.results,
         status: event.data.roomComplete === false ? "ACTIVE" : "COMPLETE",
         lot: room.lot ? { ...room.lot, closed: true } : null,
         nextLotAt: event.data.nextLotAt ?? null,

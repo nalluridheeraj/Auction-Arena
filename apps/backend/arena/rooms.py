@@ -28,6 +28,7 @@ from .catalog import Catalog, get_catalog
 from .database import Account, Edition, Lot, Receipt, Room, RoomEvent, Seat
 from .errors import ArenaError
 from .rounds import choices, opening, shortlist
+from .strength import evaluate
 
 
 def timestamp(value: datetime) -> str:
@@ -365,7 +366,7 @@ class Rooms:
                     "pending": "recall" if stage == "accelerated" else None,
                 }
                 if stage == "recall":
-                    room.state = "COMPLETE"
+                    await self._finish(db, room, catalog, sold)
                 event = self._record(
                     db,
                     room,
@@ -723,7 +724,7 @@ class Rooms:
                 room.schedule = {**room.schedule, "pending": pending}
                 complete = pending is None
         if complete:
-            room.state = "COMPLETE"
+            await self._finish(db, room, catalog, sold)
         elif not room.schedule or not room.schedule["pending"]:
             room.next_lot_at = now + timedelta(seconds=2)
         data = {
@@ -745,6 +746,52 @@ class Rooms:
             )
         return self._record(db, room, "lot.closed", data, now)
 
+    async def _finish(self, db, room, catalog, sold):
+        room.state = "COMPLETE"
+        if not catalog.scoring:
+            return
+        seats = (
+            await db.scalars(
+                select(Seat).where(Seat.room_id == room.id).order_by(Seat.seat_no)
+            )
+        ).all()
+        standings = []
+        for seat in seats:
+            squad = catalog.retained(seat.team_code) + [
+                self._acquisition(lot, catalog)
+                for lot in sold
+                if lot.leader_seat_no == seat.seat_no
+            ]
+            standings.append(
+                {
+                    "seat": seat.seat_no,
+                    "code": seat.team_code,
+                    "franchise": catalog.teams[seat.team_code]["name"],
+                    **evaluate(
+                        squad,
+                        catalog.as_of,
+                        catalog.scoring["xiOverseas"],
+                        catalog.rules.min_roster,
+                        catalog.rules.max_roster,
+                        catalog.rules.overseas_limit,
+                    ),
+                }
+            )
+        standings.sort(
+            key=lambda team: (not team["eligible"], -team["strength"], team["code"])
+        )
+        best = next((team["strength"] for team in standings if team["eligible"]), None)
+        results = {
+            "method": catalog.scoring["method"],
+            "teams": standings,
+            "winners": [
+                team["seat"]
+                for team in standings
+                if team["eligible"] and team["strength"] == best
+            ],
+        }
+        room.schedule = {**room.schedule, "results": results}
+
     @staticmethod
     def _index(lot: Lot) -> int:
         return lot.player_position or lot.position
@@ -759,6 +806,11 @@ class Rooms:
             "pendingRound": pending,
             "lotCount": len(room.schedule["order"]),
             "status": room.state,
+            **(
+                {"results": room.schedule["results"]}
+                if "results" in room.schedule
+                else {}
+            ),
             "candidates": choices(catalog, pending, {Rooms._index(lot) for lot in sold})
             if pending
             else [],

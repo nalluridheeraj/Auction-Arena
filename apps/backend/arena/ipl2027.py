@@ -12,6 +12,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from .database import Edition
+from .player_evidence import evidence, playing_style
+from .strength import METHOD
 
 RULESET = "ipl-mini-2027-sim-v1"
 AUCTION_PURSE = 13000
@@ -49,7 +51,7 @@ def money(value):
     return value
 
 
-def build_season(data):
+def build_season(data, evidence_files=None):
     metadata = data["metadata"]
     require(
         metadata["season"] == 2027
@@ -60,6 +62,9 @@ def build_season(data):
     )
     profiles = {p["player_id"]: p for p in data["players"]}
     seen = set()
+    overall, retained_profiles = (
+        evidence(data, *evidence_files) if evidence_files else ({}, {})
+    )
 
     def details(row):
         key = row["player_id"]
@@ -80,7 +85,21 @@ def build_season(data):
             == count,
             "Invalid eligibility or T20 coverage",
         )
+        stats = {}
+        if evidence_files:
+            stats["overall"] = overall.get(key)
+            if count:
+                stats["recentTotals"] = {
+                    "lastMatch": form["sample_last_match"],
+                    "runs": form["batting_runs"],
+                    "battingInnings": form["batting_innings"],
+                    "ballsFaced": form["balls_faced"],
+                    "runsConceded": form["runs_conceded"],
+                    "ballsBowled": form["legal_balls_bowled"],
+                    "wickets": form["wickets"],
+                }
         return {
+            **stats,
             "recordId": row["record_id"],
             "overseas": row["overseas"],
             "form": {field: form[field] for field in FORM_KEYS} if count else None,
@@ -95,6 +114,7 @@ def build_season(data):
                 squad.append(
                     {
                         **details(row),
+                        **retained_profiles.get(row["record_id"], {}),
                         "position": -len(squad) - 1,
                         "name": row["official_name"],
                         "role": "Traded in" if row["traded_in"] else "Retained",
@@ -140,6 +160,19 @@ def build_season(data):
             "bowling": row["bowling_style_as_listed"],
             "iplMatches": row["ipl_count_listed"],
         }
+        if evidence_files:
+            info.update(
+                playing_style(
+                    row["role"],
+                    row["batting_hand"],
+                    row["bowling_style_as_listed"],
+                    next(
+                        item["url"]
+                        for item in data["sources"]
+                        if item["source_id"] == "IPL-01"
+                    ),
+                )
+            )
         players.append(
             {
                 "name": row["official_name"],
@@ -174,11 +207,12 @@ def build_season(data):
         "asOf": metadata["source_review_date"],
         "sources": data["sources"],
         "attribution": metadata["attribution"],
+        **({"scoring": {"method": METHOD, "xiOverseas": 4}} if evidence_files else {}),
     }
 
 
-def install(db, data):
-    season = build_season(data)
+def install(db, data, evidence_files=None):
+    season = build_season(data, evidence_files)
     digest = hashlib.sha256(json.dumps(season, sort_keys=True).encode()).hexdigest()
     edition_id = "ipl-2027-" + digest[:16]
     db.execute(text("SELECT pg_advisory_xact_lock(817309016)"))
@@ -217,11 +251,26 @@ def install(db, data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("snapshot", type=Path)
+    parser.add_argument("--match-index", type=Path)
+    parser.add_argument("--profiles", type=Path)
+    parser.add_argument("--squad-profiles", type=Path)
+    parser.add_argument("--reviewed-profiles", type=Path)
     args = parser.parse_args()
+    files = (args.match_index, args.profiles, args.squad_profiles)
+    if any(files) and not all(files) or args.reviewed_profiles and not all(files):
+        parser.error("Use --match-index, --profiles and --squad-profiles together.")
+    reviewed = (
+        json.loads(args.reviewed_profiles.read_text(encoding="utf-8"))
+        if args.reviewed_profiles
+        else {}
+    )
+    evidence_files = (*files, reviewed) if all(files) else None
     url = make_url(os.environ["ARENA_DATABASE_URL"])
     require(
         url.host in {"127.0.0.1", "localhost", "::1"}, "Use a local research database"
     )
     with Session(create_engine(url)) as db, db.begin():
-        edition_id = install(db, json.loads(args.snapshot.read_text(encoding="utf-8")))
+        edition_id = install(
+            db, json.loads(args.snapshot.read_text(encoding="utf-8")), evidence_files
+        )
     print(f"Installed {edition_id}")

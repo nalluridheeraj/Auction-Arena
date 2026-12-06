@@ -15,6 +15,7 @@ class Catalog:
     teams: dict[str, dict] = field(default_factory=dict)
     unit: str = "credits"
     as_of: str | None = None
+    scoring: dict | None = None
 
     def retained(self, code: str | None) -> list[dict]:
         return self.teams[code]["squad"] if code else []
@@ -25,6 +26,12 @@ class Catalog:
         return {
             "unit": self.unit,
             "asOf": self.as_of,
+            "scored": self.scoring is not None,
+            "classifiedRetained": sum(
+                bool(p.get("roleGroup"))
+                for t in self.teams.values()
+                for p in t["squad"]
+            ),
             "poolSize": len(self.players),
             "overseasLimit": self.rules.overseas_limit,
             "acceleratedAfter": self.rules.accelerated_after,
@@ -71,6 +78,7 @@ async def get_catalog(db: AsyncSession, edition: Edition) -> Catalog:
             {t["code"]: t for t in season["teams"]},
             season["unit"],
             season["asOf"],
+            season.get("scoring"),
         )
     athletes = (
         await db.scalars(
