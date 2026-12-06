@@ -90,7 +90,11 @@ def database_startup_error(error):
             return f"PostgreSQL rejected startup (SQLSTATE {state})."
         error_text = str(error.orig).lower()
         for candidates, description in (
-            (("certificate", "sslrootcert", "channel binding", "tls"), "TLS verification"),
+            (("does not match host name", "hostname mismatch"), "TLS hostname verification"),
+            (("root certificate file", "could not open certificate"), "TLS CA bundle loading"),
+            (("certificate verify failed", "certificate verification failed", "issuer certificate"), "TLS certificate chain verification"),
+            (("channel binding", "channel_binding"), "TLS channel binding"),
+            (("certificate", "sslrootcert", "tls", "ssl error"), "TLS negotiation"),
             (("authentication", "password", "sasl"), "database authentication"),
             (("translate host", "name resolution", "name or service"), "database DNS lookup"),
             (("timeout", "timed out", "connection refused"), "database reachability"),
