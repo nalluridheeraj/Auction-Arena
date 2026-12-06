@@ -43,7 +43,7 @@ export function SeasonHero({ label, date }: { label: string; date?: string }) {
 }
 
 export function SeasonPicker({ edition, busy, choose }: {
-  edition: Edition; busy: boolean; choose: (id: string, code: string) => void
+  edition: Edition; busy: boolean; choose: (id: string, code: string, privateRoom?: boolean) => void
 }) {
   const teams = edition.teams ?? []
   const [code, setCode] = useState(teams[0]?.code)
@@ -69,7 +69,10 @@ export function SeasonPicker({ edition, busy, choose }: {
       </button>)}</div>
     <div className="team-preview">
       <div><h2>{team.name}</h2><p>{team.size} on squad · {edition.maxRoster - team.size} places open · {(edition.overseasLimit ?? 0) - team.overseas} overseas places left</p></div>
-      <button className="primary" disabled={busy} onClick={() => choose(edition.id, team.code)}>Manage {team.code} · {rupees(team.purse)}</button>
+      <div className="season-actions">
+        <button className="primary" disabled={busy} onClick={() => choose(edition.id, team.code)}>Manage {team.code} · {rupees(team.purse)}</button>
+        <button className="secondary" disabled={busy} onClick={() => choose(edition.id, team.code, true)}>Create private room</button>
+      </div>
     </div>
     <p className="edition">Review the retained squads before starting. Nine bots manage the other franchises.</p>
     <Shortlist key={edition.id} edition={edition}/>
@@ -140,8 +143,9 @@ export function Roster({ players, money }: { players: Acquisition[]; money: (val
   </li>)}</ul>
 }
 
-export function Nominations({ stage, candidates, submit, busy }: {
+export function Nominations({ stage, candidates, submit, busy, multiplayer = false, canStart = true, submitted = 0, saved = false }: {
   stage: "accelerated" | "recall"; candidates: Candidate[]; submit: (p: number[]) => void; busy: boolean
+  multiplayer?: boolean; canStart?: boolean; submitted?: number; saved?: boolean
 }) {
   const [picked, setPicked] = useState<number[]>([])
   const [query, setQuery] = useState("")
@@ -151,6 +155,9 @@ export function Nominations({ stage, candidates, submit, busy }: {
     <h2>{stage === "accelerated" ? "Accelerated round" : "Final recall"}</h2>
     <p>{stage === "accelerated" ? "Choose players from the rest of the shortlist." : "Bring back unsold players or names yet to be called."}
       {" "}Bots add their own picks. You can continue without selecting anyone.</p>
+    {multiplayer && <p className="edition" role="status">{canStart
+      ? submitted + (submitted === 1 ? " guest submitted. " : " guests submitted. ") + "Starting includes their saved picks."
+      : saved ? "Picks saved. You can revise them before the host starts the round." : "Send your picks before the host starts the round."}</p>}
     <input type="search" aria-label="Search candidates" placeholder="Name, role, country or set" value={query} onChange={e => setQuery(e.target.value)}/>
     <div className="actions">
       <button className="secondary compact" onClick={() => setPicked([...new Set([...picked, ...shown.map(p => p.position)])])}>Select shown</button>
@@ -162,6 +169,6 @@ export function Nominations({ stage, candidates, submit, busy }: {
       <div><strong>{p.name}</strong><p>{p.setCode} · {p.role} · {p.country}</p></div>
       <strong>{rupees(p.reserveMinor)}</strong>
     </label>)}{!shown.length && <p>No matching players.</p>}</div>
-    <button className="primary bid" disabled={busy} onClick={() => submit(picked)}>Continue · {picked.length} selected</button>
+    <button className="primary bid" disabled={busy} onClick={() => submit(picked)}>{canStart ? "Continue" : "Save picks"} · {picked.length} selected</button>
   </div>
 }

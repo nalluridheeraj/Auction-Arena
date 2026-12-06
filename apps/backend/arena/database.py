@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     MetaData,
+    String,
     UniqueConstraint,
     text,
 )
@@ -113,6 +114,7 @@ class Room(Base):
         CheckConstraint("state IN ('LOBBY', 'ACTIVE', 'COMPLETE')", name="state"),
         CheckConstraint("last_seq >= 0", name="seq"),
         Index("ix_rooms_state_id", "state", "id"),
+        UniqueConstraint("join_code", name="uq_rooms_join_code"),
         Index(
             "ix_rooms_next_lot",
             "next_lot_at",
@@ -126,6 +128,7 @@ class Room(Base):
     state: Mapped[str]
     last_seq: Mapped[int] = mapped_column(BigInteger, default=0)
     bot_seed: Mapped[int | None] = mapped_column(BigInteger)
+    join_code: Mapped[str | None] = mapped_column(String(8))
     schedule: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     next_lot_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

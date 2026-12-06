@@ -66,6 +66,7 @@ export interface Acquisition extends PlayerInfo {
 
 export interface Seat {
   franchise?: string
+  manager?: string | null
   seat: number
   name: string
   remainingMinor: string
@@ -111,6 +112,7 @@ export interface AuctionResults {
 
 interface Round {
   results?: AuctionResults
+  nominatedSeats?: number[]
   stage?: "opening" | "accelerated" | "recall"
   pendingRound?: "accelerated" | "recall" | null
   candidates?: Candidate[]
@@ -118,6 +120,8 @@ interface Round {
 
 interface Room extends Round {
   unit?: string
+  privateRoom?: boolean
+  joinCode?: string | null
   asOf?: string
   overseasLimit?: number
   roomId: string
@@ -146,6 +150,7 @@ interface Bid {
 type AuctionEvent =
   | { eventType: "member.joined"; data: Seat }
   | { eventType: "room.started" | "lot.opened"; data: Round & { lot: Lot; lotCount?: number } }
+  | { eventType: "round.nominated"; data: { seat: number } }
   | { eventType: "round.changed"; data: Round & Pick<Room, "status" | "lotCount"> }
   | { eventType: "bid.accepted"; data: { deadlineAt?: string; leaderSeat: number; amountMinor: string; nextBidMinor: string } }
   | { eventType: "lot.closed"; data: Round & {
@@ -182,10 +187,14 @@ export const useRoomState = create<RoomState>(() => initial)
 function applyEvent(room: Room, event: RoomEvent): Room {
   switch (event.eventType) {
     case "member.joined":
-      return { ...room, seats: [...room.seats, event.data] }
+      return { ...room, seats: room.seats.some(seat => seat.seat === event.data.seat)
+        ? room.seats.map(seat => seat.seat === event.data.seat ? event.data : seat)
+        : [...room.seats, event.data] }
     case "room.started":
     case "lot.opened":
-      return { ...room, ...event.data, status: "ACTIVE", nextLotAt: null }
+      return { ...room, ...event.data, status: "ACTIVE", joinCode: null, nextLotAt: null }
+    case "round.nominated":
+      return { ...room, nominatedSeats: [...new Set([...(room.nominatedSeats ?? []), event.data.seat])] }
     case "round.changed":
       return { ...room, ...event.data, nextLotAt: null }
     case "bid.accepted":
@@ -196,7 +205,7 @@ function applyEvent(room: Room, event: RoomEvent): Room {
     case "lot.closed":
       return {
         ...room, stage: event.data.stage, pendingRound: event.data.pendingRound, candidates: event.data.candidates,
-        results: event.data.results ?? room.results,
+        results: event.data.results ?? room.results, nominatedSeats: event.data.nominatedSeats,
         status: event.data.roomComplete === false ? "ACTIVE" : "COMPLETE",
         lot: room.lot ? { ...room.lot, closed: true } : null,
         nextLotAt: event.data.nextLotAt ?? null,

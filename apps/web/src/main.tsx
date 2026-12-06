@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import { api, ApiError, mutation, type Config, type Edition, type Lobby, type Session, type SoloRoom } from "./api"
 import { useAuctionRoom, useRoomState } from "./room"
 import "./style.css"
+import { InviteLobby, PrivateJoinPanel, PrivateRoomList } from "./privateRooms"
 import { OverallStats, PlayerStyle, SquadExplorer, StrengthResults } from "./squads"
 import { Guide, Nominations, Recent, Roster, SeasonHero, SeasonPicker, rupees } from "./season"
 
@@ -27,6 +28,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [editions, setEditions] = useState<Edition[]>([])
   const [soloRooms, setSoloRooms] = useState<SoloRoom[]>([])
+  const [privateRooms, setPrivateRooms] = useState<SoloRoom[]>([])
   const [lobbies, setLobbies] = useState<Lobby[]>([])
   const [roomId, setRoomId] = useState(getRoomId)
   const [busy, setBusy] = useState(false)
@@ -55,6 +57,8 @@ function App() {
       .then(result => setEditions(result.editions)).catch(report)
     api<{ rooms: SoloRoom[] }>("/api/v1/solo-rooms")
       .then(result => setSoloRooms(result.rooms)).catch(report)
+    api<{ rooms: SoloRoom[] }>("/api/v1/private-rooms")
+      .then(result => setPrivateRooms(result.rooms)).catch(report)
     void refresh()
   }, [session, roomId])
 
@@ -131,10 +135,10 @@ function App() {
   const bidLabel = lot && (pending ? "Confirming bid…" : !online ? "Reconnecting…" :
     leader === own && own ? "You’re leading" : remaining === 0 ? "Awaiting result…" : "Bid " + money(lot.nextBidMinor))
 
-  function create(editionId: string, teamCode?: string) {
+  function create(editionId: string, teamCode?: string, privateRoom = false) {
     if (!session) return
     void run(async () => {
-      const created = await api<{ roomId: string }>("/api/v1/rooms", mutation(session.csrfToken, { editionId, teamCode }))
+      const created = await api<{ roomId: string }>("/api/v1/rooms", mutation(session.csrfToken, { editionId, teamCode, private: privateRoom }))
       navigate(created.roomId)
     })
   }
@@ -165,14 +169,14 @@ function App() {
             <p>Manage a squad against nine bots, or practise bidding with a friend.</p>
             <div className="actions">
               {config?.githubSignIn && <a className="primary" href="/auth/login">Continue with GitHub</a>}
-              {config?.localSignIn && (["amber", "indigo"] as const).map(player => (
+              {config?.localSignIn && (["amber", "indigo", "guest"] as const).map(player => (
                 <button key={player} className={player === "amber" ? "primary" : "secondary"}
                   disabled={busy} onClick={() => void run(async () => {
                     clearPending()
                     await api("/auth/local", { method: "POST", headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({ player }) })
                     setSession(await api<Session>("/api/v1/session"))
-                  })}>Play as {player === "amber" ? "Amber" : "Indigo"}</button>
+                  })}>{player === "guest" ? "Play as a guest" : player === "amber" ? "Play as Amber" : "Play as Indigo"}</button>
               ))}
               {config && !config.githubSignIn && !config.localSignIn && <p>Sign-in is currently unavailable.</p>}
               {!config && !error && <p role="status">Starting AuctionArena…</p>}
@@ -180,8 +184,11 @@ function App() {
           </section>
         ) : !roomId ? (
           <>
+            <div className="join-shortcut"><a className="squads-link" href="#join-private">Join with a room code ↓</a></div>
             {seasons.map(e =>
               <SeasonPicker key={e.id} edition={e} busy={busy} choose={create}/>)}
+            <PrivateJoinPanel csrf={session.csrfToken} openRoom={navigate}/>
+            <PrivateRoomList rooms={privateRooms} openRoom={navigate}/>
             <section className="intro panel">
               <h2>Fictional solo auctions</h2>
               <p>Build a squad against nine bots using fictional players and simulated credits.</p>
@@ -223,7 +230,7 @@ function App() {
           <>
             <div className="room-heading">
               <div><button className="back" onClick={() => { setError(""); navigate(null) }}>← Lobby</button>
-                <h1>{room?.status === "COMPLETE" && room.mode === "solo" ? "Squad results" : "Auction room"}</h1></div>
+                <h1>{room?.status === "COMPLETE" && room.mode === "solo" ? "Squad results" : room?.privateRoom && room.status === "LOBBY" ? "Private auction" : "Auction room"}</h1></div>
               <span className={online ? "connection connected" : "connection"} role="status">
                 {online ? "Connected" : "Connecting…"}
               </span>
@@ -239,6 +246,8 @@ function App() {
                   </div>}
                   {room.pendingRound ? <Nominations key={room.pendingRound} stage={room.pendingRound}
                     candidates={room.candidates ?? []} busy={busy || !online}
+                    multiplayer={room.privateRoom} canStart={room.isHost} submitted={room.nominatedSeats?.length}
+                    saved={room.nominatedSeats?.includes(room.yourSeat)}
                     submit={positions => void run(async () => {
                       await api("/api/v1/rooms/" + roomId + "/nominations",
                         mutation(session.csrfToken, { stage: room.pendingRound, positions }))
@@ -294,11 +303,12 @@ function App() {
                     </>
                   ) : (
                     <>
+                      {room.privateRoom ? <InviteLobby code={room.joinCode} seats={room.seats} own={room.yourSeat} host={room.isHost}/> : <>
                       <h2>{season ? own?.franchise : "Waiting to start"}</h2>
                       {season && <p>IPL 2027 simulation · Inspect retained squads below. OS marks overseas players. The clock keeps running when you leave.</p>}
                       <p>{room.mode === "solo"
                         ? "Nine bots are seated. Build a squad of " + room.minRoster + "–" + room.maxRoster + " players."
-                        : "Share the room link before the host opens the practice lot."}</p>
+                        : "Share the room link before the host opens the practice lot."}</p></>}
                       <div className="actions">
                         {room.mode !== "solo" && <button className="secondary" onClick={() => void run(async () => {
                           await navigator.clipboard.writeText(location.href)
@@ -306,7 +316,7 @@ function App() {
                         })}>Copy room link</button>}
                         {room.isHost && <button className="primary" disabled={!online || busy} onClick={() => void run(async () => {
                           await api("/api/v1/rooms/" + roomId + "/start", mutation(session.csrfToken))
-                        })}>{room.mode === "solo" ? "Start solo auction" : "Open practice lot"}</button>}
+                        })}>{room.privateRoom ? "Start private auction" : room.mode === "solo" ? "Start solo auction" : "Open practice lot"}</button>}
                       </div>
                       <p className="feedback" role="status">{feedback}</p>
                     </>

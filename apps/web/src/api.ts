@@ -1,9 +1,17 @@
 export interface Config { localSignIn: boolean; githubSignIn: boolean }
 export interface Session { account: { name: string }; csrfToken: string }
+export interface FranchiseChoice {
+  code: string
+  name: string
+  purse: string
+  size: number
+  overseas: number
+}
+export type InviteLookup = { roomId: string } | { edition: string; teams: FranchiseChoice[] }
 export interface Edition {
   id: string
   label: string
-  teams?: { code: string; name: string; purse: string; size: number; overseas: number }[]
+  teams?: FranchiseChoice[]
   poolSize?: number
   scored?: boolean
   classifiedRetained?: number

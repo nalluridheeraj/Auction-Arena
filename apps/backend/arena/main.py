@@ -1,7 +1,9 @@
 import asyncio
 import secrets
+from collections import OrderedDict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -9,7 +11,7 @@ from uuid import UUID
 from fastapi import FastAPI, Header, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -19,7 +21,7 @@ from .config import Settings
 from .errors import ArenaError
 from .identity import SESSION_COOKIE, STATE_COOKIE, Identity, csrf_token
 from .realtime import Delivery, RoomConnection
-from .rooms import Rooms
+from .rooms import CODE_ALPHABET, Rooms
 
 ROOT = Path(__file__).resolve().parents[3]
 WEB = ROOT / "apps" / "web" / "dist"
@@ -30,6 +32,42 @@ class RoomInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     editionId: Annotated[str, Field(min_length=1, max_length=80)]
     teamCode: Annotated[str, Field(min_length=1, max_length=12)] | None = None
+    private: bool = False
+
+
+class CodeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: Annotated[str, Field(pattern=f"^[{CODE_ALPHABET}]{{8}}$")]
+
+    @field_validator("code", mode="before")
+    @classmethod
+    def normalize_code(cls, value):
+        return value.strip().upper() if isinstance(value, str) else value
+
+
+class PrivateJoin(CodeInput):
+    teamCode: Annotated[str, Field(min_length=1, max_length=12)]
+
+
+class InviteRateLimit:
+    """Bound per-account invite attempts for the single-instance preview."""
+
+    def __init__(self):
+        self.attempts: OrderedDict[UUID, deque] = OrderedDict()
+
+    def check(self, actor: UUID) -> None:
+        now = monotonic()
+        recent = self.attempts.setdefault(actor, deque())
+        self.attempts.move_to_end(actor)
+        if len(self.attempts) > 512:
+            self.attempts.popitem(last=False)
+        while recent and now - recent[0] >= 60:
+            recent.popleft()
+        if len(recent) >= 24:
+            raise ArenaError(
+                "RATE_LIMITED", "Wait a minute before trying more room codes.", 429
+            )
+        recent.append(now)
 
 
 class Nominations(BaseModel):
@@ -40,7 +78,7 @@ class Nominations(BaseModel):
 
 class LocalInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    player: Literal["amber", "indigo"]
+    player: Literal["amber", "indigo", "guest"]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -54,6 +92,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         Rooms(sessions),
         Delivery(),
     )
+
+    invites = InviteRateLimit()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -171,10 +211,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not settings.local_login:
             raise ArenaError("NOT_FOUND", "Sign-in route unavailable.", 404)
         require_origin(request)
+        subject = (
+            "guest-" + secrets.token_hex(12) if body.player == "guest" else body.player
+        )
+        display = (
+            "Guest " + subject[-4:].upper()
+            if body.player == "guest"
+            else body.player.title()
+        )
         token = await identity.login(
             "local",
-            body.player,
-            body.player.title(),
+            subject,
+            display,
             request.cookies.get(SESSION_COOKIE),
         )
         response = JSONResponse({"signedIn": True})
@@ -246,10 +294,43 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ):
         actor, _ = await authenticate(request, mutate=True)
         result, event = await rooms.create(
-            actor.id, idempotency_key, body.editionId, body.teamCode
+            actor.id,
+            idempotency_key,
+            body.editionId,
+            body.teamCode,
+            private=body.private,
         )
         delivery.publish(event)
         return result
+
+    @app.get("/api/v1/private-rooms")
+    async def my_private_rooms(request: Request):
+        actor, _ = await authenticate(request)
+        return JSONResponse(
+            {"rooms": await rooms.private_rooms(actor.id)},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/v1/private-rooms/lookup")
+    async def lookup_private(request: Request, body: CodeInput):
+        actor, _ = await authenticate(request, mutate=True)
+        invites.check(actor.id)
+        return JSONResponse(
+            await rooms.private_lookup(actor.id, body.code),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/v1/private-rooms/join")
+    async def join_private(
+        request: Request, body: PrivateJoin, idempotency_key: CommandId
+    ):
+        actor, _ = await authenticate(request, mutate=True)
+        invites.check(actor.id)
+        result, event = await rooms.private_join(
+            actor.id, idempotency_key, body.code, body.teamCode
+        )
+        delivery.publish(event)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/v1/rooms/{room_id}/nominations")
     async def nominate(
