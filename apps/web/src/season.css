@@ -5,10 +5,12 @@
 .hero-copy h1 { font-size:clamp(2.05rem,5.1vw,3.4rem); margin-block:5px 0; }
 .snapshot-date { margin-top:8px; font-size:.86rem; }
 .season-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-.season-totals > div { display:flex; flex-direction:column-reverse; padding-inline:12px; }
+.season-totals > div {
+  display:flex; flex-direction:column-reverse; justify-content:flex-end; padding-inline:8px;
+}
 .season-totals > div:first-child { padding-inline-start:0; }
 .season-totals > div + div { border-left:1px solid var(--arena-border); }
-.season-totals dt { font-size:.77rem; }
+.season-totals dt { font-size:.77rem; white-space:nowrap; }
 .season-totals dd { font-size:1.3rem; font-weight:650; font-variant-numeric:tabular-nums; }
 .franchises { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .franchises button {
@@ -87,4 +89,5 @@ button,input[type=checkbox],summary { touch-action:manipulation; }
 @media (max-width:380px) {
   .franchises button { padding-inline:8px; }
   .team-purse { font-size:.76rem; }
+  .snapshot-date { font-size:.79rem; }
 }
