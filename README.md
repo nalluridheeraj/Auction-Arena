@@ -137,3 +137,15 @@ Keep the manifest outside GitHub and hosted environments pending IPL data public
 Select an IPL edition and a franchise, then choose **Create public room**. Signed-in players on the same instance can find the lobby under **Public IPL auctions** and claim an available franchise. The host starts the auction and bots keep all remaining teams. Open rooms disappear from discovery once full or started. Members can reopen active auctions or view final results from **Your public auctions**. Private rooms continue to require an invite code for new members.
 
 Public and private IPL rooms share the existing single-instance socket and active-room limits. The local IPL data publication gate still applies.
+
+## Local multiplayer readiness drill
+
+Run from `apps/backend` with the Python requirements installed and `ARENA_TEST_DATABASE_URL` pointing to a disposable PostgreSQL database on loopback.
+
+```sh
+python pilot_check.py
+```
+
+The drill boots its own server on loopback port 8021 and uses a temporary PostgreSQL schema with fictional players. It exercises public and private joins, solo and hybrid bot rooms, 20 simultaneous sockets, and three concurrent auctions. It applies a steady five commands per second and a ten-per-second burst. It also restarts the preview after dropping a bid acknowledgement, replays the original command, and checks that overdue lots close and purses reconcile. The drill reports warm acknowledgement, delivery and close latency separately from cold process startup and reconnect time.
+
+The default run takes about three minutes. For the sustained local target, use `python pilot_check.py --steady-seconds 1800 --burst-seconds 60`. This drill uses the installed Python and PostgreSQL stack. Hosted cold-start, geographic latency and provider quotas need separate verification.

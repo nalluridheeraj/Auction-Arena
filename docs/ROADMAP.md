@@ -28,7 +28,7 @@ The project owner approved the free-tier architecture baseline on December 5, 20
 
 ### Multiplayer implementation status
 
-Both local IPL formats support solo, private and public franchise rooms. Public discovery shows open lobbies to signed-in users on the same instance. Private discovery uses an invite code. Hybrid bot fill, guest nominations and same-account resume share the existing auction engine. Hosted cross-device validation, free-tier capacity tests and the IPL data publication gate remain open.
+Both local IPL formats support solo, private and public franchise rooms. Public discovery shows open lobbies to signed-in users on the same instance. Private discovery uses an invite code. Hybrid bot fill, guest nominations and same-account resume share the existing auction engine. The [three-minute local pilot](SCALABILITY.md#local-pilot-results) verified both admission caps, reconnects and restart recovery at pilot size. The sustained 30-minute run, hosted cross-device validation, provider quotas and the IPL data publication gate remain open.
 
 ## Risk register
 

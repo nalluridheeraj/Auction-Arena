@@ -29,6 +29,20 @@ Initial admission cap **20 concurrent WebSockets and three active rooms**. Room 
 
 The workload is a test target. A single service can cold-start, restart or pause on quota, so the preview has no uptime or commercial support commitment. For scale context, 3,000 outbound event deliveries/s at 0.8 KiB each for two hours/day would send about 494 GiB/month in event payload alone, before assets and snapshots. This exceeds Render Hobby's 5 GB allowance.
 
+### Local pilot results
+
+On December 7, 2026, the local drill ran three concurrent rooms and 20 WebSockets using fictional players and an isolated PostgreSQL schema. It admitted 600 commands over two minutes at five per second and another 600 over one minute at ten per second. All 1,200 commands received a result. There were 1,159 accepted bids and 41 expected rejections for stale price or insufficient purse. The server refused a 21st socket and a fourth running auction.
+
+| Measurement | Local result |
+| --- | ---: |
+| Bid acknowledgement · p95 / p99 | 63 / 94 ms |
+| Event timestamp to client receipt · p95 | 27.56 ms across 10,530 deliveries |
+| Deadline to lot close · p95 | 61.21 ms across 11 closes |
+| Restart to database readiness | 3.05 s |
+| All 20 clients resumed after readiness | 437 ms |
+
+The restart drill replayed a dropped acknowledgement with its original command ID, recovered an overdue lot, reconciled purses and found no duplicate lot-close events. Reproduce it with `python pilot_check.py` from `apps/backend`. The [run instructions](../README.md#local-multiplayer-readiness-drill) include the 30-minute variant. The figures cover a single local instance. The 30-minute run, hosted cold starts, remote latency and provider quotas remain open.
+
 ## Recovery
 
 | Failure | Expected behavior and gate |
