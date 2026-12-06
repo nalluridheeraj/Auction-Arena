@@ -1,29 +1,29 @@
-.season { background: linear-gradient(150deg,#142f39,#151e2d 52%); display:grid; gap:12px; }
-.eyebrow { font-size:.74rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#84f4cb; }
+.season { display:grid; gap:14px; min-width:0; }
+.eyebrow { font-size:.74rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--arena-sky); }
 .season > h2 { margin-top:8px; }
 .franchises { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.franchises button { display:flex; align-items:baseline; justify-content:space-between; gap:3px; padding:13px 9px; background:#101725; border:1px solid #3c4b60; border-radius:12px; cursor:pointer; flex-wrap:wrap; }
+.franchises button { display:flex; align-items:baseline; justify-content:space-between; gap:3px; padding:13px 9px; background:var(--arena-inset); border:1px solid var(--arena-border); border-radius:12px; cursor:pointer; flex-wrap:wrap; }
 .franchises span { font-size:.8rem; color:#c5d2e2; font-variant-numeric:tabular-nums; }
-.franchises button[aria-pressed=true] { color:#84f4cb; background:#143733; border-color:#84f4cb; box-shadow:inset 0 0 0 1px #84f4cb; }
-.team-preview,.my-team { display:flex; gap:10px; flex-direction:column; padding:15px; background:#0e1826; border-radius:12px; }
+.franchises button[aria-pressed=true] { color:var(--arena-sky); background:#193c71; border-color:var(--arena-sky); box-shadow:inset 0 0 0 1px var(--arena-sky); }
+.team-preview,.my-team { display:flex; gap:10px; flex-direction:column; padding:15px; background:var(--arena-inset); border-radius:12px; }
 .team-preview p,.my-team span,.guide,.recent,.candidate-list p { font-size:.85rem; }
-.my-team { gap:2px; margin-bottom:18px; border-left:3px solid #84f4cb; }
+.my-team { gap:2px; margin-bottom:18px; border-left:3px solid var(--arena-sky); }
 .my-team span { color:#b5c4d8; }
 .guide { margin-top:8px; }
-.guide summary,.guide a { color:#95dfd3; cursor:pointer; }
+.guide summary,.guide a { color:var(--arena-sky); cursor:pointer; }
 .guide a { text-decoration:underline; }
 .guide p { margin-top:9px; }
-.recent { margin-top:14px; border-top:1px solid #303b50; padding-top:12px; }
+.recent { margin-top:14px; border-top:1px solid var(--arena-border); padding-top:12px; }
 .recent dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(83px,1fr)); gap:12px; margin:14px 0; }
 .recent dd { font-weight:750; font-variant-numeric:tabular-nums; }
-.member { grid-column:1/-1; padding:0 6px; border-radius:8px; background:#101725; min-width:0; }
+.member { grid-column:1/-1; padding:0 6px; border-radius:8px; background:var(--arena-inset); min-width:0; }
 .member summary { padding:5px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px; }
 .nominations { display:grid; gap:12px; }
-.nominations input[type=search] { width:100%; padding:12px; border:1px solid #50617a; border-radius:9px; }
+.nominations input[type=search] { width:100%; padding:12px; border:1px solid #5570af; border-radius:9px; }
 .nominations .actions { margin:0; }
 .candidate-list { max-height:38vh; overflow:auto; }
-.candidate-list label { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 3px; border-bottom:1px solid #303b50; cursor:pointer; font-size:.9rem; }
-.candidate-list input { width:20px; height:20px; accent-color:#84f4cb; }
+.candidate-list label { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 3px; border-bottom:1px solid var(--arena-border); cursor:pointer; font-size:.9rem; }
+.candidate-list input { width:20px; height:20px; accent-color:var(--arena-sky); }
 @media (min-width:600px) {
   .franchises { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .franchises button { flex-direction:column; padding:15px; }
@@ -33,7 +33,7 @@
   .account span { display:none; }
   .room-heading h1 { font-size:1.55rem; }
 }
-.shortlist input { width:100%; padding:12px; border:1px solid #50617a; border-radius:9px; margin-top:12px; }
+.shortlist input { width:100%; padding:12px; border:1px solid #5570af; border-radius:9px; margin-top:12px; }
 .shortlist-results { display:grid; gap:4px; max-height:42vh; overflow:auto; margin-top:6px; }
 .shortlist-results .member { padding-inline:10px; }
 .bid-context,.dock-restriction { display:none; }
@@ -46,7 +46,7 @@ button,input[type=checkbox],summary { touch-action:manipulation; }
   .bid-dock {
     position:fixed; z-index:5; left:0; right:0; bottom:0;
     display:grid; gap:6px; padding:8px max(14px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
-    background:#111c2c; border-top:1px solid #465775; box-shadow:0 -6px 20px #080c14c9;
+    background:#101c42; border-top:1px solid #4563a3; box-shadow:0 -6px 20px #080c14c9;
   }
   .bid-context { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.88rem; }
   .bid-context strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -59,5 +59,41 @@ button,input[type=checkbox],summary { touch-action:manipulation; }
   .live-lot .price-grid { margin-block:14px; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
-.rule-list { list-style:disc; padding-inline-start:19px; margin-top:9px; color:#adb9cf; }
+.rule-list { list-style:disc; padding-inline-start:19px; margin-top:9px; color:var(--arena-muted); }
 .rule-list li { margin-block:7px; }
+.season-hero {
+  min-width:0; overflow:hidden; position:relative; isolation:isolate;
+  display:flex; align-items:end; min-height:clamp(158px,27vw,276px);
+  padding:clamp(16px,4vw,38px); border-radius:12px; border:1px solid #426cc8;
+  background:linear-gradient(120deg,#121f57 10%,#1746a1 62%,#087eb1 100%);
+}
+.season-hero::before {
+  content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
+  background:
+    linear-gradient(145deg,transparent 62%,#cf9eff28 62% 66%,transparent 66%),
+    repeating-linear-gradient(145deg,transparent 0 36px,#6fd4ff19 37px 38px),
+    radial-gradient(ellipse at 85% 3%,#8edbff60,transparent 43%);
+}
+.hero-copy { min-width:0; }
+.hero-copy h1 { font-size:clamp(2.5rem,8.7vw,6.25rem); font-weight:900; letter-spacing:-.065em; }
+.hero-copy .eyebrow { color:#d0efff; }
+.eyebrow span { padding:0 .25em; }
+.snapshot-date { color:#e6f3ff; margin-top:10px; font-size:.82rem; }
+.snapshot-date span { display:inline-block; width:7px; height:7px; margin-right:4px; background:#7ae6b7; border-radius:50%; }
+.season-totals {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:1px solid var(--arena-border);
+  background:var(--arena-inset); border-radius:12px; text-align:center;
+}
+.season-totals > div { display:flex; flex-direction:column-reverse; padding:9px 2px; }
+.season-totals > div + div { border-left:1px solid var(--arena-border); }
+.season-totals dt { font-size:clamp(.68rem,2.2vw,.9rem); }
+.season-totals dd { font-size:clamp(1.18rem,4vw,1.8rem); font-weight:820; color:#e5f2ff; }
+.team-code { font-size:.94rem; font-weight:820; }
+.franchises button { min-width:0; min-height:52px; }
+.franchises button:hover { border-color:var(--arena-sky); }
+.sign-in-panel .hero-copy h1 { font-size:clamp(2.1rem,6vw,4.5rem); }
+.sign-in-panel .actions { margin:0; }
+@media (max-width:380px) {
+  .season .franchises button { padding-inline:7px; }
+  .season .franchises span { font-size:.75rem; }
+}

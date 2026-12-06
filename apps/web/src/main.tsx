@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client"
 import { api, ApiError, mutation, type Config, type Edition, type Lobby, type Session, type SoloRoom } from "./api"
 import { useAuctionRoom, useRoomState } from "./room"
 import "./style.css"
-import { Guide, Nominations, Recent, Roster, SeasonPicker, rupees } from "./season"
+import { Guide, Nominations, Recent, Roster, SeasonHero, SeasonPicker, rupees } from "./season"
 
 const price = new Intl.NumberFormat("en-IN")
 
@@ -137,7 +137,7 @@ function App() {
     <div className={liveBid ? "shell has-live-bid" : "shell"}>
       <header className="topbar">
         <button className="brand" onClick={() => { setError(""); navigate(null) }} aria-label="AuctionArena lobby">
-          <span className="brand-mark" aria-hidden="true">A</span><span>AuctionArena</span>
+          <span className="brand-mark" aria-hidden="true">A</span><span>Auction<span className="brand-accent">Arena</span></span>
         </button>
         {session && (
           <div className="account">
@@ -154,8 +154,8 @@ function App() {
       <main>
         {error && <p className="alert" role="alert">{error}</p>}
         {!session ? (
-          <section className="intro panel">
-            <h1>Enter the auction room</h1>
+          <section className="panel season sign-in-panel">
+            <SeasonHero label="Enter the auction room"/>
             <p>Manage a squad against nine bots, or practise bidding with a friend.</p>
             <div className="actions">
               {config?.githubSignIn && <a className="primary" href="/auth/login">Continue with GitHub</a>}
