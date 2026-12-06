@@ -71,3 +71,17 @@ Sign in and choose **Classic solo** or **Sprint solo**, then select **Start solo
 Your purse must retain enough credits for remaining required squad spots. The next lot opens automatically after a two-second break. Use **Your solo auctions** in the lobby to resume a room or view results. Auctions keep progressing when you disconnect, and reconnect restores confirmed bids and signed players. The one-lot multiplayer practice room is still available.
 
 Run `docker compose up --build` to apply the new migrations and load both editions. The backend tests exercise complete games in PostgreSQL and benchmark the synthetic Classic pool with seeded and mirrored bot matchups.
+
+## IPL 2027 local auction
+
+Import the dated IPL 2027 research snapshot into your separate local PostgreSQL database after running migrations. From `apps/backend`, with `ARENA_DATABASE_URL` pointing at loopback, run:
+
+```sh
+python -m arena.ipl2027 /path/to/ipl_2027_preauction.json
+```
+
+Repeat imports of the same snapshot reuse the edition. Each room pins its edition so changes to the data never alter a game in progress. Keep the research export outside the repository and any hosted database pending the publication checks in [Data sources](docs/DATA_SOURCES.md).
+
+In the lobby, choose **IPL 2027**, scout the shortlist, and select any of the ten franchises. The other nine are run by bots. The December 6, 2026 snapshot has 184 retained players and 282 shortlisted players. Recent form uses up to 50 covered appearances from [Cricsheet](https://cricsheet.org/) under [ODC-By](https://opendatacommons.org/licenses/by/1-0/). Missing form is shown explicitly.
+
+Starting squads and purses come from the [official IPL pre-auction figures](https://www.iplt20.com/auction/2027). The auction enforces 18–25 players with a maximum of eight overseas players, and the full winning bid comes out of the purse. There is no right-to-match round. The ₹18 cr overseas player fee cap is tracked separately from the winning bid. The [reported order](https://www.cricbuzz.com/cricket-news/141156/wiaan-mulder-michael-bracewell-and-32-indians-added-to-ipl-2027-auction-list-cricbuzzcom) uses the first 87 players before accelerated nominations and a final recall. Clock lengths, automatic extensions, fixed bid increments and bot nomination counts are simulation settings shown in the app. The setup uses the existing free local services.

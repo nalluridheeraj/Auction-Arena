@@ -29,6 +29,13 @@ CommandId = Annotated[UUID, Header(alias="Idempotency-Key")]
 class RoomInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     editionId: Annotated[str, Field(min_length=1, max_length=80)]
+    teamCode: Annotated[str, Field(min_length=1, max_length=12)] | None = None
+
+
+class Nominations(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    stage: Literal["accelerated", "recall"]
+    positions: list[Annotated[int, Field(strict=True, gt=0)]] = Field(max_length=500)
 
 
 class LocalInput(BaseModel):
@@ -50,6 +57,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        if urlsplit(settings.origin).hostname not in {"127.0.0.1", "localhost"}:
+            async with sessions() as db:
+                if await db.scalar(
+                    text(
+                        "SELECT EXISTS (SELECT 1 FROM editions WHERE season IS NOT NULL)"
+                    )
+                ):
+                    raise RuntimeError(
+                        "Keep research imports in a separate local database."
+                    )
         worker = asyncio.create_task(delivery.run_timers(rooms))
         try:
             yield
@@ -208,6 +225,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await authenticate(request)
         return {"editions": await rooms.editions()}
 
+    @app.get("/api/v1/editions/{edition_id}/players")
+    async def players(edition_id: str, request: Request):
+        await authenticate(request)
+        return {"players": await rooms.pool(edition_id)}
+
     @app.get("/api/v1/rooms")
     async def public_rooms(request: Request):
         await authenticate(request)
@@ -223,8 +245,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request, body: RoomInput, idempotency_key: CommandId
     ):
         actor, _ = await authenticate(request, mutate=True)
-        result, event = await rooms.create(actor.id, idempotency_key, body.editionId)
+        result, event = await rooms.create(
+            actor.id, idempotency_key, body.editionId, body.teamCode
+        )
         delivery.publish(event)
+        return result
+
+    @app.post("/api/v1/rooms/{room_id}/nominations")
+    async def nominate(
+        room_id: UUID, request: Request, body: Nominations, idempotency_key: CommandId
+    ):
+        actor, _ = await authenticate(request, mutate=True)
+        result, event = await rooms.nominate(
+            room_id, actor.id, idempotency_key, body.stage, body.positions
+        )
+        delivery.publish(event)
+        delivery.jobs_changed.set()
         return result
 
     @app.post("/api/v1/rooms/{room_id}/join")

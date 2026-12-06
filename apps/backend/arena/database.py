@@ -88,6 +88,7 @@ class Edition(Base):
     min_roster: Mapped[int] = mapped_column(server_default="0")
     max_roster: Mapped[int] = mapped_column(server_default="1")
     role_limit: Mapped[int] = mapped_column(server_default="1")
+    season: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
 
 
 class Athlete(Base):
@@ -125,6 +126,7 @@ class Room(Base):
     state: Mapped[str]
     last_seq: Mapped[int] = mapped_column(BigInteger, default=0)
     bot_seed: Mapped[int | None] = mapped_column(BigInteger)
+    schedule: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     next_lot_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -132,6 +134,7 @@ class Seat(Base):
     __tablename__ = "room_seats"
     __table_args__ = (
         UniqueConstraint("room_id", "account_id"),
+        UniqueConstraint("room_id", "team_code", name="uq_room_team"),
         CheckConstraint("remaining_budget >= 0", name="budget"),
         CheckConstraint("seat_no BETWEEN 1 AND 10", name="seat_no"),
         CheckConstraint(
@@ -143,6 +146,7 @@ class Seat(Base):
     seat_no: Mapped[int] = mapped_column(primary_key=True)
     account_id: Mapped[UUID | None] = mapped_column(ForeignKey("accounts.id"))
     bot_profile: Mapped[str | None]
+    team_code: Mapped[str | None]
     remaining_budget: Mapped[int] = mapped_column(BigInteger)
 
 
@@ -180,6 +184,7 @@ class Lot(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     room_id: Mapped[UUID] = mapped_column(ForeignKey("rooms.id"))
     position: Mapped[int] = mapped_column(server_default="1")
+    player_position: Mapped[int | None]
     bot_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     bot_intents: Mapped[list[dict] | None] = mapped_column(JSONB(none_as_null=True))
     deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -1,6 +1,6 @@
 import json
 from dataclasses import asdict
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import randbits
 from uuid import UUID, uuid4
@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select, text, union_all
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from .auction import Bidder, bid_error, next_price
+from .auction import Bidder, Player, bid_error, next_price
 from .bot_intents import (
     DEADLINE_BUFFER_MS,
     Intent,
@@ -27,10 +27,11 @@ from .bots import (
 from .catalog import Catalog, get_catalog
 from .database import Account, Edition, Lot, Receipt, Room, RoomEvent, Seat
 from .errors import ArenaError
+from .rounds import choices, opening, shortlist
 
 
 def timestamp(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 async def db_time(db: AsyncSession) -> datetime:
@@ -60,7 +61,12 @@ class Rooms:
                 {
                     "id": edition.id,
                     "label": edition.label,
-                    "synthetic": True,
+                    "synthetic": not edition.dataset_id.startswith("season-"),
+                    **(
+                        (await get_catalog(db, edition)).options()
+                        if edition.dataset_id.startswith("season-")
+                        else {}
+                    ),
                     "mode": edition.mode,
                     "minRoster": edition.min_roster,
                     "maxRoster": edition.max_roster,
@@ -68,6 +74,23 @@ class Rooms:
                     "datasetId": edition.dataset_id,
                 }
                 for edition in editions
+            ]
+
+    async def pool(self, edition_id: str) -> list[dict]:
+        async with self.sessions() as db:
+            edition = await db.get(Edition, edition_id)
+            if not edition or not edition.dataset_id.startswith("season-"):
+                raise ArenaError("EDITION_NOT_FOUND", "Season unavailable.", 404)
+            catalog = await get_catalog(db, edition)
+            return [
+                {
+                    **player.info,
+                    "position": index,
+                    "name": player.name,
+                    "role": player.role,
+                    "reserveMinor": str(player.reserve),
+                }
+                for index, player in enumerate(catalog.players, 1)
             ]
 
     async def discover(self) -> list[dict]:
@@ -94,8 +117,9 @@ class Rooms:
         async with self.sessions() as db:
             rooms = (
                 await db.execute(
-                    select(Room, Edition.label)
+                    select(Room, Edition.label, Seat.team_code)
                     .join(Edition, Edition.id == Room.edition_id)
+                    .join(Seat, (Seat.room_id == Room.id) & (Seat.account_id == actor))
                     .where(Room.host_id == actor, Edition.mode == "solo")
                     .order_by(
                         (Room.state == "ACTIVE").desc(),
@@ -106,8 +130,13 @@ class Rooms:
                 )
             ).all()
             return [
-                {"roomId": str(room.id), "edition": label, "status": room.state}
-                for room, label in rooms
+                {
+                    "roomId": str(room.id),
+                    "edition": label,
+                    "status": room.state,
+                    "teamCode": code,
+                }
+                for room, label, code in rooms
             ]
 
     async def membership(self, room_id: UUID, actor: UUID) -> bool:
@@ -115,7 +144,7 @@ class Rooms:
             return bool(await self._seat(db, room_id, actor))
 
     async def create(
-        self, actor: UUID, command: UUID, edition_id: str
+        self, actor: UUID, command: UUID, edition_id: str, team_code: str | None = None
     ) -> tuple[dict, dict | None]:
         async with self.sessions.begin() as db:
             host_name = await db.scalar(
@@ -124,7 +153,11 @@ class Rooms:
                 .with_for_update()
             )
             key = ("account", actor, actor, command)
-            fingerprint = self._fingerprint("create", edition_id)
+            fingerprint = (
+                self._fingerprint("create", edition_id, team_code)
+                if team_code
+                else self._fingerprint("create", edition_id)
+            )
             if (prior := await self._repeat(db, key, fingerprint)) is not None:
                 return prior, None
             edition = await db.get(Edition, edition_id)
@@ -132,6 +165,23 @@ class Rooms:
                 raise ArenaError(
                     "EDITION_NOT_FOUND", "That edition is unavailable.", 404
                 )
+            catalog = await get_catalog(db, edition)
+            if (catalog.teams and team_code not in catalog.teams) or (
+                team_code and not catalog.teams
+            ):
+                raise ArenaError("INVALID_TEAM", "Choose an available franchise.", 422)
+            order = [team_code] + [code for code in catalog.teams if code != team_code]
+
+            def team_for(number):
+                return order[number - 1] if catalog.teams else None
+
+            def budget_for(number):
+                return (
+                    catalog.teams[team_for(number)]["purse"]
+                    if catalog.teams
+                    else edition.budget
+                )
+
             owned_lobbies = await db.scalar(
                 select(func.count())
                 .select_from(Room)
@@ -148,6 +198,7 @@ class Rooms:
                 state="LOBBY",
                 last_seq=0,
                 bot_seed=randbits(63) if edition.mode == "solo" else None,
+                schedule=opening(catalog),
             )
             db.add(room)
             await db.flush()
@@ -156,7 +207,8 @@ class Rooms:
                     room_id=room.id,
                     seat_no=1,
                     account_id=actor,
-                    remaining_budget=edition.budget,
+                    remaining_budget=budget_for(1),
+                    team_code=team_code,
                 )
             )
             if edition.mode == "solo":
@@ -165,7 +217,8 @@ class Rooms:
                         Seat(
                             room_id=room.id,
                             seat_no=number,
-                            remaining_budget=edition.budget,
+                            remaining_budget=budget_for(number),
+                            team_code=team_for(number),
                             bot_profile=NATURAL_PROFILES[
                                 (number - 2) % len(NATURAL_PROFILES)
                             ],
@@ -180,8 +233,8 @@ class Rooms:
                 "member.joined",
                 {
                     "seat": 1,
-                    "name": host_name,
-                    "remainingMinor": str(edition.budget),
+                    "name": team_code or host_name,
+                    "remainingMinor": str(budget_for(1)),
                 },
                 await db_time(db),
             )
@@ -243,20 +296,86 @@ class Rooms:
                     )
                 data = {"roomId": str(room_id), "seat": seat.seat_no}
             else:
-                await db.execute(text("SELECT pg_advisory_xact_lock(817309015)"))
-                active_rooms = await db.scalar(
-                    select(func.count()).select_from(Room).where(Room.state == "ACTIVE")
-                )
-                if active_rooms >= 3:
-                    raise ArenaError(
-                        "PREVIEW_CAPACITY", "Three rooms are already live.", 503
-                    )
+                await self._admit(db)
                 now = await db_time(db)
                 catalog = await get_catalog(db, edition)
                 lot, event = await self._open(db, room, catalog, 1, now)
                 data = {"roomId": str(room_id), "lotId": str(lot.id)}
             self._save(db, key, fingerprint, data)
         return data, event
+
+    @staticmethod
+    async def _admit(db):
+        # Paused nominations use no timer slot. Recheck atomically before resuming.
+        await db.execute(text("SELECT pg_advisory_xact_lock(817309015)"))
+        active = await db.scalar(
+            select(func.count())
+            .select_from(Room)
+            .where(Room.state == "ACTIVE", Room.schedule["pending"].astext.is_(None))
+        )
+        if active >= 3:
+            raise ArenaError("PREVIEW_CAPACITY", "Three rooms are already live.", 503)
+
+    async def nominate(self, room_id, actor, command, stage, positions):
+        async with self.sessions.begin() as db:
+            room = await self._lock(db, room_id)
+            if room.host_id != actor:
+                raise ArenaError("ROOM_NOT_FOUND", "Room unavailable.", 404)
+            key = ("room", room_id, actor, command)
+            selected = set(positions)
+            fingerprint = self._fingerprint(
+                "nominate", stage, *map(str, sorted(selected))
+            )
+            if (prior := await self._repeat(db, key, fingerprint)) is not None:
+                return prior, None
+            schedule = room.schedule
+            if room.state != "ACTIVE" or not schedule or schedule["pending"] != stage:
+                raise ArenaError("ROUND_CLOSED", "This nomination round has closed.")
+            catalog = await get_catalog(db, await db.get(Edition, room.edition_id))
+            sold = await self._sold(db, room.id)
+            candidates = choices(catalog, stage, {self._index(lot) for lot in sold})
+            if not selected <= {item["position"] for item in candidates}:
+                raise ArenaError(
+                    "INVALID_NOMINATION", "Choose available players only.", 422
+                )
+            bots = [
+                self._bidder_view(seat, sold, catalog)
+                for seat in await self._bot_seats(db, room.id)
+            ]
+            order, supporters = shortlist(
+                catalog, candidates, selected, bots, room.bot_seed, stage
+            )
+            now = await db_time(db)
+            if order:
+                await self._admit(db)
+            room.schedule = {
+                **schedule,
+                "stage": stage,
+                "pending": None,
+                "order": schedule["order"] + order,
+                "supporters": supporters,
+            }
+            if order:
+                _, event = await self._open(
+                    db, room, catalog, len(schedule["order"]) + 1, now
+                )
+            else:
+                room.schedule = {
+                    **room.schedule,
+                    "pending": "recall" if stage == "accelerated" else None,
+                }
+                if stage == "recall":
+                    room.state = "COMPLETE"
+                event = self._record(
+                    db,
+                    room,
+                    "round.changed",
+                    self._round_view(room, catalog, sold),
+                    now,
+                )
+            result = {"roomId": str(room_id), "nominated": len(order)}
+            self._save(db, key, fingerprint, result)
+        return result, event
 
     async def bid(
         self, room_id: UUID, actor: UUID, command: UUID, lot_id: UUID, value: int
@@ -289,7 +408,7 @@ class Rooms:
                 bidder = await self._bidder(db, seat, catalog)
                 problem = bid_error(
                     catalog.rules,
-                    catalog.players[lot.position - 1],
+                    catalog.players[Rooms._index(lot) - 1],
                     bidder,
                     lot.leader_seat_no,
                     lot.leader_amount,
@@ -369,11 +488,16 @@ class Rooms:
     async def _open(
         self, db, room: Room, catalog: Catalog, position: int, now: datetime
     ) -> tuple[Lot, dict]:
+        index = room.schedule["order"][position - 1] if room.schedule else position
+        duration = catalog.edition.duration_seconds
+        if room.schedule and room.schedule["stage"] != "opening":
+            duration = catalog.rules.accelerated_seconds
         lot = Lot(
             id=uuid4(),
             room_id=room.id,
             position=position,
-            deadline=now + timedelta(seconds=catalog.edition.duration_seconds),
+            player_position=index,
+            deadline=now + timedelta(seconds=duration),
         )
         db.add(lot)
         room.next_lot_at = None
@@ -382,7 +506,10 @@ class Rooms:
             db,
             room,
             "room.started" if position == 1 else "lot.opened",
-            {"lot": self._lot_view(lot, catalog)},
+            {
+                "lot": self._lot_view(lot, catalog),
+                **self._round_view(room, catalog, []),
+            },
             now,
         )
         if room.bot_seed is not None:
@@ -394,13 +521,18 @@ class Rooms:
                     lot,
                     plan_lot(
                         catalog.rules,
-                        catalog.players[position - 1],
+                        catalog.players[index - 1],
                         bidders,
                         len(catalog.players) - position + 1,
                         room.bot_seed,
                         position,
                         self._millis(now),
                         self._millis(lot.deadline),
+                        tuple(
+                            (room.schedule or {})
+                            .get("supporters", {})
+                            .get(str(index), [])
+                        ),
                     ),
                 )
             else:
@@ -418,6 +550,10 @@ class Rooms:
         now: datetime,
     ) -> dict:
         displaced = lot.leader_seat_no
+        if catalog.rules.extension_seconds:
+            lot.deadline = max(
+                lot.deadline, now + timedelta(seconds=catalog.rules.extension_seconds)
+            )
         lot.leader_amount = amount
         lot.leader_seat_no = seat
         event = self._record(
@@ -430,7 +566,9 @@ class Rooms:
                 "amountMinor": str(amount),
                 "deadlineAt": timestamp(lot.deadline),
                 "nextBidMinor": str(
-                    next_price(catalog.players[lot.position - 1], amount, catalog.rules)
+                    next_price(
+                        catalog.players[Rooms._index(lot) - 1], amount, catalog.rules
+                    )
                 ),
             },
             now,
@@ -444,11 +582,14 @@ class Rooms:
                     self._read_intents(lot),
                     seat,
                     displaced,
-                    amount + catalog.rules.increment,
+                    next_price(
+                        catalog.players[self._index(lot) - 1], amount, catalog.rules
+                    ),
                     self._millis(now),
                     self._millis(lot.deadline),
                     room.bot_seed,
                     room.last_seq,
+                    variable_tempo=bool(catalog.teams),
                 ),
             )
         return event
@@ -489,9 +630,7 @@ class Rooms:
         lot.bot_intents = [asdict(intent) for intent in plans]
         pending = next_intent(plans)
         lot.bot_due_at = (
-            datetime.fromtimestamp(pending.due_ms / 1000, tz=timezone.utc)
-            if pending
-            else None
+            datetime.fromtimestamp(pending.due_ms / 1000, tz=UTC) if pending else None
         )
 
     async def _planned_bot_bid(
@@ -507,7 +646,7 @@ class Rooms:
             self._store_intents(lot, plans)
             return None
         seat = await db.get(Seat, (room.id, planned.seat))
-        player = catalog.players[lot.position - 1]
+        player = catalog.players[Rooms._index(lot) - 1]
         amount = bid_amount(
             catalog.rules,
             player,
@@ -545,7 +684,7 @@ class Rooms:
         seats = await self._bot_seats(db, room.id)
         sold = await self._sold(db, room.id)
         bidders = [self._bidder_view(seat, sold, catalog) for seat in seats]
-        player = catalog.players[lot.position - 1]
+        player = catalog.players[Rooms._index(lot) - 1]
         candidate = choose_bot(
             catalog.rules,
             player,
@@ -568,15 +707,30 @@ class Rooms:
         lot.closed_at = now
         lot.bot_due_at = None
         lot.bot_intents = None
+        sold = await self._sold(db, room.id) if room.schedule else []
         complete = lot.position == len(catalog.players)
+        if room.schedule:
+            all_full = sum(len(team["squad"]) for team in catalog.teams.values()) + len(
+                sold
+            ) >= (catalog.rules.max_roster * len(catalog.teams))
+            complete = all_full
+            if not complete and lot.position == len(room.schedule["order"]):
+                pending = {
+                    "opening": "accelerated",
+                    "accelerated": "recall",
+                    "recall": None,
+                }[room.schedule["stage"]]
+                room.schedule = {**room.schedule, "pending": pending}
+                complete = pending is None
         if complete:
             room.state = "COMPLETE"
-        else:
+        elif not room.schedule or not room.schedule["pending"]:
             room.next_lot_at = now + timedelta(seconds=2)
         data = {
             "lotId": str(lot.id),
             "disposition": "UNSOLD",
             "roomComplete": complete,
+            **self._round_view(room, catalog, sold),
             "nextLotAt": timestamp(room.next_lot_at) if room.next_lot_at else None,
         }
         if lot.leader_seat_no is not None:
@@ -590,6 +744,25 @@ class Rooms:
                 acquisition=self._acquisition(lot, catalog),
             )
         return self._record(db, room, "lot.closed", data, now)
+
+    @staticmethod
+    def _index(lot: Lot) -> int:
+        return lot.player_position or lot.position
+
+    @staticmethod
+    def _round_view(room, catalog, sold):
+        if not room.schedule:
+            return {}
+        pending = room.schedule["pending"]
+        return {
+            "stage": room.schedule["stage"],
+            "pendingRound": pending,
+            "lotCount": len(room.schedule["order"]),
+            "status": room.state,
+            "candidates": choices(catalog, pending, {Rooms._index(lot) for lot in sold})
+            if pending
+            else [],
+        }
 
     @staticmethod
     async def _current_lot(db: AsyncSession, room_id: UUID) -> Lot | None:
@@ -621,8 +794,12 @@ class Rooms:
 
     @staticmethod
     def _bidder_view(seat: Seat, sold: list[Lot], catalog: Catalog) -> Bidder:
-        squad = tuple(
-            catalog.players[lot.position - 1]
+        retained = tuple(
+            Player(row["name"], row["role"], 0, 0, row["overseas"], row)
+            for row in catalog.retained(seat.team_code)
+        )
+        squad = retained + tuple(
+            catalog.players[Rooms._index(lot) - 1]
             for lot in sold
             if lot.leader_seat_no == seat.seat_no
         )
@@ -630,12 +807,22 @@ class Rooms:
 
     @staticmethod
     def _acquisition(lot: Lot, catalog: Catalog) -> dict:
-        player = catalog.players[lot.position - 1]
+        player = catalog.players[Rooms._index(lot) - 1]
         return {
             "position": lot.position,
             "name": player.name,
             "role": player.role,
             "priceMinor": str(lot.leader_amount),
+            **(player.info or {}),
+            **(
+                {
+                    "feeMinor": str(
+                        min(lot.leader_amount, catalog.rules.overseas_fee_cap)
+                    )
+                }
+                if player.overseas and catalog.rules.overseas_fee_cap
+                else {}
+            ),
         }
 
     async def sync(self, room_id: UUID, actor: UUID, cursor: int | None) -> list[dict]:
@@ -699,6 +886,10 @@ class Rooms:
                 "yourSeat": own.seat_no,
                 "isHost": own.account_id == room.host_id,
                 "lotCount": len(catalog.players),
+                "unit": catalog.unit,
+                "asOf": catalog.as_of,
+                "overseasLimit": catalog.rules.overseas_limit,
+                **self._round_view(room, catalog, sold),
                 "minRoster": edition.min_roster,
                 "maxRoster": edition.max_roster,
                 "roleLimit": edition.role_limit,
@@ -707,12 +898,14 @@ class Rooms:
                 "seats": [
                     {
                         "seat": seat.seat_no,
-                        "name": name
-                        if name is not None
-                        else BOT_NAMES[seat.seat_no - 2],
+                        "name": seat.team_code or name or BOT_NAMES[seat.seat_no - 2],
+                        "franchise": catalog.teams[seat.team_code]["name"]
+                        if seat.team_code
+                        else None,
                         "bot": seat.bot_profile is not None,
                         "remainingMinor": str(seat.remaining_budget),
-                        "squad": [
+                        "squad": catalog.retained(seat.team_code)
+                        + [
                             self._acquisition(item, catalog)
                             for item in sold
                             if item.leader_seat_no == seat.seat_no
@@ -726,10 +919,11 @@ class Rooms:
 
     @staticmethod
     def _lot_view(lot: Lot, catalog: Catalog) -> dict:
-        player = catalog.players[lot.position - 1]
+        player = catalog.players[Rooms._index(lot) - 1]
         return {
             "id": str(lot.id),
             "athlete": player.name,
+            **(player.info or {}),
             "role": player.role,
             "rating": player.rating,
             "position": lot.position,

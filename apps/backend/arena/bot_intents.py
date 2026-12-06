@@ -14,6 +14,79 @@ class Intent:
     counters_left: int
 
 
+def _form_signal(rules: Rules, player: Player) -> float:
+    form = player.info.get("form")
+    quality = min(1.0, player.reserve / (6 * rules.reserve))
+    if form:
+        games = form["sample_match_count"]
+        batting = form["batting_runs"] / games / 35
+        bowling = form["wickets"] / games / 1.6
+        weight = min(0.55, games / 60)
+        quality = quality * (1 - weight) + min(1, max(batting, bowling)) * weight
+    return quality
+
+
+def season_interest(rules: Rules, player: Player, bidder: Bidder, draw: float) -> float:
+    """Estimate interest privately from covered form, role depth and team preferences."""
+    quality = _form_signal(rules, player)
+    depth = 0
+    for member in bidder.squad:
+        if member.role == player.role:
+            depth += 1
+        elif member.info and (stats := member.info.get("form")):
+            games = stats["sample_match_count"]
+            if player.role == "Batter" and stats["batting_runs"] >= 18 * games:
+                depth += 1
+            if player.role == "Bowler" and stats["wickets"] >= games:
+                depth += 1
+    profile = bidder.profile or ""
+    need = max(0, rules.min_roster - len(bidder.squad))
+    balance = 0.055 if profile.startswith("coverage") else 0.028
+    value = (
+        0.09
+        if profile.startswith("value") and player.reserve <= 2 * rules.reserve
+        else 0
+    )
+    return draw + quality * 0.55 + need * 0.07 + value - min(depth, 5) * balance
+
+
+def season_plans(
+    rules, player, bidders, seed, position, opened_ms, deadline_ms, supporters
+):
+    plans = []
+    duration = deadline_ms - opened_ms
+    for bidder in bidders:
+        if not bidder.profile or bid_error(
+            rules, player, bidder, None, None, player.reserve
+        ):
+            continue
+        seat = bidder.seat
+        interest = season_interest(
+            rules, player, bidder, roll(seed, position * 11, seat)
+        )
+        nominated = seat in supporters
+        if not nominated and interest < 0.96:
+            continue
+        remaining = max(0, rules.min_roster - len(bidder.squad) - 1)
+        available = bidder.purse - remaining * rules.reserve
+        appetite = roll(seed, position * 11 + 1, seat)
+        # A franchise can stretch for a priority signing, then becomes more
+        # selective as its discretionary purse shrinks. Never spend reserved slots.
+        quality = _form_signal(rules, player)
+        stretch = appetite**2 * min(1, interest)
+        share = (0.04 + 0.68 * stretch) * (0.32 + quality)
+        if bidder.profile.startswith("value"):
+            share *= 0.78
+        ceiling = min(
+            available, player.reserve + int((available - player.reserve) * share)
+        )
+        delay = roll(seed, position * 11 + 2, seat)
+        due = opened_ms + int(duration * (0.12 + 0.60 * delay**1.6))
+        counters = int((1 + 48 * stretch) * (0.45 + quality))
+        plans.append(Intent(seat, ceiling, due, counters))
+    return plans
+
+
 def plan_lot(
     rules: Rules,
     player: Player,
@@ -23,8 +96,13 @@ def plan_lot(
     position: int,
     opened_ms: int,
     deadline_ms: int,
+    supporters: tuple[int, ...] = (),
 ) -> list[Intent]:
     """Commit each interested team to its own first look at the lot."""
+    if player.info is not None:
+        return season_plans(
+            rules, player, bidders, seed, position, opened_ms, deadline_ms, supporters
+        )
     candidates = []
     for bidder in bidders:
         if bidder.profile is None or bid_error(
@@ -77,6 +155,7 @@ def after_bid(
     deadline_ms: int,
     seed: int,
     sequence: int,
+    variable_tempo: bool = False,
 ) -> list[Intent]:
     """Keep independent appointments and offer the displaced leader one decision."""
     plans = []
@@ -92,7 +171,15 @@ def after_bid(
         if intent.seat == previous_leader:
             if not counters:
                 continue
-            due = now_ms + 1550 + int(roll_value * 2100)
+            if variable_tempo:
+                # Quick replies while comfortable, more hesitation near the ceiling.
+                pressure = minimum_next / intent.ceiling
+                pause = 550 + int(3200 * roll_value**2.4 + 1200 * pressure**3)
+                if pressure > 0.80 and roll(seed, -sequence, intent.seat) < 0.12:
+                    continue
+                due = now_ms + pause
+            else:
+                due = now_ms + 1550 + int(roll_value * 2100)
             counters -= 1
         elif due is not None:
             due = max(due, now_ms + 700 + int(roll_value * 850))
@@ -115,6 +202,8 @@ def bid_amount(
     sequence: int,
 ) -> int:
     minimum = next_price(player, leader_amount, rules)
+    if rules.steps:
+        return minimum
     comfortable = minimum + rules.increment * 3 <= intent.ceiling
     if comfortable and roll(seed, sequence * 2 + 1, intent.seat) > 0.84:
         return minimum + rules.increment

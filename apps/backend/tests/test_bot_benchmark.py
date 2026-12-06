@@ -18,7 +18,7 @@ PACK = Path(__file__).parents[1] / "alembic" / "versions" / "solo_editions_v1.js
 def fixture():
     data = json.loads(PACK.read_text(encoding="utf-8"))
     config = data["editions"][0]
-    rules = Rules(**{k: config[k] for k in Rules.__dataclass_fields__})
+    rules = Rules(**{k: config[k] for k in Rules.__dataclass_fields__ if k in config})
     players = [Player(**payload) for payload in data["pools"][config["dataset_id"]]]
     return rules, players, config["duration_seconds"]
 

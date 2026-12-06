@@ -1,7 +1,42 @@
 import { useEffect, useRef } from "react"
 import { create } from "zustand"
 
-export interface Acquisition {
+export interface Form {
+  sample_match_count: number
+  sample_first_match: string
+  sample_last_match: string
+  batting_runs: number
+  batting_average: number | null
+  batting_strike_rate: number | null
+  wickets: number
+  bowling_economy: number | null
+  fours: number
+  sixes: number
+  credited_catches: number
+  credited_stumpings: number
+}
+
+interface PlayerInfo {
+  overseas?: boolean
+  country?: string
+  setCode?: string
+  category?: string
+  hand?: string
+  bowling?: string
+  iplMatches?: number | null
+  form?: Form | null
+}
+
+export interface Candidate extends PlayerInfo {
+  position: number
+  name: string
+  role: string
+  reserveMinor: string
+}
+
+export interface Acquisition extends PlayerInfo {
+  retained?: boolean
+  feeMinor?: string
   position: number
   name: string
   role: string
@@ -9,6 +44,7 @@ export interface Acquisition {
 }
 
 export interface Seat {
+  franchise?: string
   seat: number
   name: string
   remainingMinor: string
@@ -16,7 +52,7 @@ export interface Seat {
   squad?: Acquisition[]
 }
 
-interface Lot {
+interface Lot extends PlayerInfo {
   id: string
   athlete: string
   role: string
@@ -30,7 +66,16 @@ interface Lot {
   closed: boolean
 }
 
-interface Room {
+interface Round {
+  stage?: "opening" | "accelerated" | "recall"
+  pendingRound?: "accelerated" | "recall" | null
+  candidates?: Candidate[]
+}
+
+interface Room extends Round {
+  unit?: string
+  asOf?: string
+  overseasLimit?: number
   roomId: string
   status: "LOBBY" | "ACTIVE" | "COMPLETE"
   edition: string
@@ -56,9 +101,10 @@ interface Bid {
 
 type AuctionEvent =
   | { eventType: "member.joined"; data: Seat }
-  | { eventType: "room.started" | "lot.opened"; data: { lot: Lot } }
-  | { eventType: "bid.accepted"; data: { leaderSeat: number; amountMinor: string; nextBidMinor: string } }
-  | { eventType: "lot.closed"; data: {
+  | { eventType: "room.started" | "lot.opened"; data: Round & { lot: Lot; lotCount?: number } }
+  | { eventType: "round.changed"; data: Round & Pick<Room, "status" | "lotCount"> }
+  | { eventType: "bid.accepted"; data: { deadlineAt?: string; leaderSeat: number; amountMinor: string; nextBidMinor: string } }
+  | { eventType: "lot.closed"; data: Round & {
     winnerSeat?: number; remainingMinor?: string; roomComplete?: boolean;
     nextLotAt?: string | null; acquisition?: Acquisition
   } }
@@ -95,15 +141,18 @@ function applyEvent(room: Room, event: RoomEvent): Room {
       return { ...room, seats: [...room.seats, event.data] }
     case "room.started":
     case "lot.opened":
-      return { ...room, status: "ACTIVE", lot: event.data.lot, nextLotAt: null }
+      return { ...room, ...event.data, status: "ACTIVE", nextLotAt: null }
+    case "round.changed":
+      return { ...room, ...event.data, nextLotAt: null }
     case "bid.accepted":
       return room.lot ? { ...room, lot: {
         ...room.lot, leaderSeat: event.data.leaderSeat, leaderMinor: event.data.amountMinor,
-        nextBidMinor: event.data.nextBidMinor,
+        nextBidMinor: event.data.nextBidMinor, deadlineAt: event.data.deadlineAt ?? room.lot.deadlineAt,
       } } : room
     case "lot.closed":
       return {
-        ...room, status: event.data.roomComplete === false ? "ACTIVE" : "COMPLETE",
+        ...room, stage: event.data.stage, pendingRound: event.data.pendingRound, candidates: event.data.candidates,
+        status: event.data.roomComplete === false ? "ACTIVE" : "COMPLETE",
         lot: room.lot ? { ...room.lot, closed: true } : null,
         nextLotAt: event.data.nextLotAt ?? null,
         seats: room.seats.map(seat => {
@@ -117,6 +166,8 @@ function applyEvent(room: Room, event: RoomEvent): Room {
 }
 
 const bidErrors: Record<string, string> = {
+  OVERSEAS_LIMIT: "Your overseas places are full.",
+  INVALID_INCREMENT: "The next allowed bid has changed.",
   BID_TOO_LOW: "Another bid changed the price.",
   ALREADY_LEADING: "Your bid already leads.",
   BID_CLOSED: "This lot has closed.",
@@ -185,7 +236,7 @@ export function useAuctionRoom(roomId: string | null, active: boolean) {
               ? state.waitingFor : null
             useRoomState.setState({
               room: applyEvent(state.room, message), seq: message.seq, waitingFor,
-              feedback: message.eventType === "lot.opened" ? "" : state.feedback,
+              feedback: message.eventType === "member.joined" ? state.feedback : "",
             })
             break
           }

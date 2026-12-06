@@ -3,6 +3,11 @@ export interface Session { account: { name: string }; csrfToken: string }
 export interface Edition {
   id: string
   label: string
+  teams?: { code: string; name: string; purse: string; size: number; overseas: number }[]
+  poolSize?: number
+  asOf?: string
+  overseasLimit?: number
+  acceleratedAfter?: number
   synthetic: boolean
   mode: "solo" | "multiplayer"
   minRoster: number
@@ -10,7 +15,7 @@ export interface Edition {
   rulesetId: string
   datasetId: string
 }
-export interface SoloRoom { roomId: string; edition: string; status: "LOBBY" | "ACTIVE" | "COMPLETE" }
+export interface SoloRoom { teamCode?: string | null; roomId: string; edition: string; status: "LOBBY" | "ACTIVE" | "COMPLETE" }
 export interface Lobby { roomId: string; edition: string; freeSeats: number }
 
 export class ApiError extends Error {

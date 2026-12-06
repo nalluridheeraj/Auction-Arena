@@ -1,0 +1,38 @@
+.season { background: linear-gradient(150deg,#142f39,#151e2d 52%); display:grid; gap:12px; }
+.eyebrow { font-size:.74rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#84f4cb; }
+.season > h2 { margin-top:8px; }
+.franchises { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.franchises button { display:flex; align-items:baseline; justify-content:space-between; gap:3px; padding:13px 9px; background:#101725; border:1px solid #3c4b60; border-radius:12px; cursor:pointer; flex-wrap:wrap; }
+.franchises span { font-size:.8rem; color:#c5d2e2; font-variant-numeric:tabular-nums; }
+.franchises button[aria-pressed=true] { color:#84f4cb; background:#143733; border-color:#84f4cb; box-shadow:inset 0 0 0 1px #84f4cb; }
+.team-preview,.my-team { display:flex; gap:10px; flex-direction:column; padding:15px; background:#0e1826; border-radius:12px; }
+.team-preview p,.my-team span,.guide,.recent,.candidate-list p { font-size:.85rem; }
+.my-team { gap:2px; margin-bottom:18px; border-left:3px solid #84f4cb; }
+.my-team span { color:#b5c4d8; }
+.guide { margin-top:8px; }
+.guide summary,.guide a { color:#95dfd3; cursor:pointer; }
+.guide a { text-decoration:underline; }
+.guide p { margin-top:9px; }
+.recent { margin-top:14px; border-top:1px solid #303b50; padding-top:12px; }
+.recent dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(83px,1fr)); gap:12px; margin:14px 0; }
+.recent dd { font-weight:750; font-variant-numeric:tabular-nums; }
+.member { grid-column:1/-1; padding:0 6px; border-radius:8px; background:#101725; min-width:0; }
+.member summary { padding:5px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px; }
+.nominations { display:grid; gap:12px; }
+.nominations input[type=search] { width:100%; padding:12px; border:1px solid #50617a; border-radius:9px; }
+.nominations .actions { margin:0; }
+.candidate-list { max-height:38vh; overflow:auto; }
+.candidate-list label { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 3px; border-bottom:1px solid #303b50; cursor:pointer; font-size:.9rem; }
+.candidate-list input { width:20px; height:20px; accent-color:#84f4cb; }
+@media (min-width:600px) {
+  .franchises { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .franchises button { flex-direction:column; padding:15px; }
+  .team-preview { flex-direction:row; align-items:center; justify-content:space-between; }
+}
+@media (max-width:420px) {
+  .account span { display:none; }
+  .room-heading h1 { font-size:1.55rem; }
+}
+.shortlist input { width:100%; padding:12px; border:1px solid #50617a; border-radius:9px; margin-top:12px; }
+.shortlist-results { display:grid; gap:4px; max-height:42vh; overflow:auto; margin-top:6px; }
+.shortlist-results .member { padding-inline:10px; }
