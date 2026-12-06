@@ -92,7 +92,10 @@ def database_startup_error(error):
         for candidates, description in (
             (("does not match host name", "hostname mismatch"), "TLS hostname verification"),
             (("root certificate file", "could not open certificate"), "TLS CA bundle loading"),
-            (("certificate verify failed", "certificate verification failed", "issuer certificate"), "TLS certificate chain verification"),
+            (("certificate has expired", "certificate expired"), "TLS certificate expiration"),
+            (("certificate is not yet valid",), "TLS certificate validity period"),
+            (("self-signed certificate", "issuer certificate", "unable to verify the first certificate"), "TLS issuer verification"),
+            (("certificate verify failed", "certificate verification failed"), "TLS certificate chain verification"),
             (("channel binding", "channel_binding"), "TLS channel binding"),
             (("certificate", "sslrootcert", "tls", "ssl error"), "TLS negotiation"),
             (("authentication", "password", "sasl"), "database authentication"),
