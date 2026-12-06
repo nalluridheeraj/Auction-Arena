@@ -41,7 +41,21 @@ On December 7, 2026, the local drill ran three concurrent rooms and 20 WebSocket
 | Restart to database readiness | 3.05 s |
 | All 20 clients resumed after readiness | 437 ms |
 
-The restart drill replayed a dropped acknowledgement with its original command ID, recovered an overdue lot, reconciled purses and found no duplicate lot-close events. Reproduce it with `python pilot_check.py` from `apps/backend`. The [run instructions](../README.md#local-multiplayer-readiness-drill) include the 30-minute variant. The figures cover a single local instance. The 30-minute run, hosted cold starts, remote latency and provider quotas remain open.
+The restart drill replayed a dropped acknowledgement with its original command ID, recovered an overdue lot, reconciled purses and found no duplicate lot-close events. Reproduce it with `python pilot_check.py` from `apps/backend`. The [run instructions](../README.md#local-multiplayer-readiness-drill) include the 30-minute variant. The figures cover a single local instance. Hosted cold starts, remote latency and provider quotas remain open.
+
+### Sustained local pilot
+
+On December 7, 2026, the same isolated drill sustained 20 sockets and three active rooms for 30 minutes at five bid commands per second, followed by a one-minute burst at ten per second. All 9,600 commands received an acknowledgement. Of these, 7,261 were accepted and 2,339 received expected price, purse or roster-limit rejections. The server refused a 21st socket and a fourth active auction.
+
+| Measurement | 30-minute run plus burst |
+| --- | ---: |
+| Bid acknowledgement · p95 / p99 | 63 / 94 ms across 9,600 commands |
+| Event timestamp to client receipt · p95 / p99 | 31.86 / 59.21 ms across 68,726 deliveries |
+| Deadline to lot close · p95 / p99 | 58.73 / 107.20 ms across 180 closes |
+| Restart to database readiness | 2.94 s |
+| All 20 clients resumed after readiness | 469 ms |
+
+The restart recovered an overdue lot, returned the original receipt for a retransmitted command and reconciled all purses without duplicate settlement events. The run used fictional players and loopback networking. It establishes the local pilot baseline. Cross-device HTTPS validation, hosted latency, provider idle wake and quota measurements remain open.
 
 ## Recovery
 
