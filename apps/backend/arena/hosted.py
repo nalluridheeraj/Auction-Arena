@@ -1,13 +1,14 @@
 """Validate and migrate the dedicated hosted preview database before serving traffic."""
 
 import os
+import re
 import sys
 from urllib.parse import urlsplit
 
 from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.pool import NullPool
 
 from alembic import command
@@ -82,6 +83,23 @@ def migrate(settings):
         engine.dispose()
 
 
+def database_startup_error(error):
+    if isinstance(error, DBAPIError):
+        state = getattr(error.orig, "sqlstate", None)
+        if isinstance(state, str) and re.fullmatch(r"[0-9A-Z]{5}", state):
+            return f"PostgreSQL rejected startup (SQLSTATE {state})."
+        error_text = str(error.orig).lower()
+        for candidates, description in (
+            (("certificate", "sslrootcert", "channel binding", "tls"), "TLS verification"),
+            (("authentication", "password", "sasl"), "database authentication"),
+            (("translate host", "name resolution", "name or service"), "database DNS lookup"),
+            (("timeout", "timed out", "connection refused"), "database reachability"),
+        ):
+            if any(candidate in error_text for candidate in candidates):
+                return f"Hosted PostgreSQL startup failed during {description}."
+    return "Hosted database connection or migration failed. Check the database configuration."
+
+
 def main():
     try:
         settings = read_settings()
@@ -91,10 +109,8 @@ def main():
         migrate(settings)
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
-    except SQLAlchemyError:
-        raise SystemExit(
-            "Hosted database connection or migration failed. Check the credentials, TLS and database revision."
-        ) from None
+    except SQLAlchemyError as exc:
+        raise SystemExit(database_startup_error(exc)) from None
     os.execv(
         sys.executable,
         [
