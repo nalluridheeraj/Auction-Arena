@@ -115,6 +115,7 @@ class Room(Base):
         CheckConstraint("last_seq >= 0", name="seq"),
         Index("ix_rooms_state_id", "state", "id"),
         UniqueConstraint("join_code", name="uq_rooms_join_code"),
+        CheckConstraint("NOT is_public OR join_code IS NULL", name="exclusive_access"),
         Index(
             "ix_rooms_next_lot",
             "next_lot_at",
@@ -129,6 +130,7 @@ class Room(Base):
     last_seq: Mapped[int] = mapped_column(BigInteger, default=0)
     bot_seed: Mapped[int | None] = mapped_column(BigInteger)
     join_code: Mapped[str | None] = mapped_column(String(8))
+    is_public: Mapped[bool] = mapped_column(server_default=text("false"))
     schedule: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     next_lot_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

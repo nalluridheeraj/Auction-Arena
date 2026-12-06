@@ -33,6 +33,7 @@ class RoomInput(BaseModel):
     editionId: Annotated[str, Field(min_length=1, max_length=80)]
     teamCode: Annotated[str, Field(min_length=1, max_length=12)] | None = None
     private: bool = False
+    public: bool = False
 
 
 class CodeInput(BaseModel):
@@ -68,6 +69,11 @@ class InviteRateLimit:
                 "RATE_LIMITED", "Wait a minute before trying more room codes.", 429
             )
         recent.append(now)
+
+
+class PublicClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    teamCode: Annotated[str, Field(min_length=1, max_length=12)]
 
 
 class Nominations(BaseModel):
@@ -299,15 +305,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             body.editionId,
             body.teamCode,
             private=body.private,
+            public=body.public,
         )
         delivery.publish(event)
         return result
+
+    @app.get("/api/v1/public-auctions")
+    async def public_auctions(request: Request):
+        actor, _ = await authenticate(request)
+        return JSONResponse(
+            {
+                "rooms": await rooms.public_lobbies(),
+                "mine": await rooms.multiplayer_rooms(actor.id, public=True),
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/api/v1/public-auctions/{room_id}")
+    async def lookup_public(room_id: UUID, request: Request):
+        actor, _ = await authenticate(request)
+        return JSONResponse(
+            await rooms.public_lookup(actor.id, room_id),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/v1/public-auctions/{room_id}/join")
+    async def join_public(
+        room_id: UUID, request: Request, body: PublicClaim, idempotency_key: CommandId
+    ):
+        actor, _ = await authenticate(request, mutate=True)
+        result, event = await rooms.public_join(
+            actor.id, idempotency_key, room_id, body.teamCode
+        )
+        delivery.publish(event)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/v1/private-rooms")
     async def my_private_rooms(request: Request):
         actor, _ = await authenticate(request)
         return JSONResponse(
-            {"rooms": await rooms.private_rooms(actor.id)},
+            {"rooms": await rooms.multiplayer_rooms(actor.id)},
             headers={"Cache-Control": "no-store"},
         )
 

@@ -26,6 +26,10 @@ The project owner approved the free-tier architecture baseline on December 5, 20
 | 4 · IPL edition | Publish approved rights and verified data in a capped preview if all conditions pass. | [Product gates](PRD.md#preview-acceptance), [data gates](DATA_SOURCES.md#release-gate) and [free-tier operating limits](SCALABILITY.md#accounts-and-cost-controls) meet owners' sign-off. |
 | 5 · Expansion | Add approved seasons and sports, and validate draft/transfer interfaces and multi-gateway operation locally. | Each new mechanism meets lifecycle and settlement tests. Hosting remains subject to a fresh quota and capacity review. |
 
+### Multiplayer implementation status
+
+Both local IPL formats support solo, private and public franchise rooms. Public discovery shows open lobbies to signed-in users on the same instance. Private discovery uses an invite code. Hybrid bot fill, guest nominations and same-account resume share the existing auction engine. Hosted cross-device validation, free-tier capacity tests and the IPL data publication gate remain open.
+
 ## Risk register
 
 | Risk | Early signal | Mitigation and owner |

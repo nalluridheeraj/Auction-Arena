@@ -124,6 +124,7 @@ interface Room extends Round {
   unit?: string
   variant?: "fresh" | null
   privateRoom?: boolean
+  publicRoom?: boolean
   joinCode?: string | null
   asOf?: string
   overseasLimit?: number

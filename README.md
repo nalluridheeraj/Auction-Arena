@@ -131,3 +131,9 @@ python -m arena.ipl_fresh /path/to/ipl_fresh_manifest.json
 ```
 
 Keep the manifest outside GitHub and hosted environments pending IPL data publication clearance. The edition uses the existing ₹0 local services.
+
+## Public IPL lobbies
+
+Select an IPL edition and a franchise, then choose **Create public room**. Signed-in players on the same instance can find the lobby under **Public IPL auctions** and claim an available franchise. The host starts the auction and bots keep all remaining teams. Open rooms disappear from discovery once full or started. Members can reopen active auctions or view final results from **Your public auctions**. Private rooms continue to require an invite code for new members.
+
+Public and private IPL rooms share the existing single-instance socket and active-room limits. The local IPL data publication gate still applies.

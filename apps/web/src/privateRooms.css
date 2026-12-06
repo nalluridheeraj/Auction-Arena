@@ -15,5 +15,5 @@
 .lobby-managers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 .lobby-managers li { display:grid; gap:2px; min-width:0; padding:7px; border:1px solid var(--arena-border); border-radius:6px; }
 .lobby-managers span { color:var(--arena-muted); font-size:.79rem; overflow-wrap:anywhere; }
-.join-shortcut { display:flex; justify-content:flex-end; }
-#join-private { scroll-margin-top:12px; }
+.join-shortcut { display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
+#join-private,#public-auctions { scroll-margin-top:12px; }

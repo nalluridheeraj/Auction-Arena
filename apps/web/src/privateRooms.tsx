@@ -78,12 +78,12 @@ export function PrivateJoinPanel({ csrf, openRoom }: {
   </section>
 }
 
-export function PrivateRoomList({ rooms, openRoom }: {
-  rooms: SoloRoom[]; openRoom: (id: string) => void
+export function PrivateRoomList({ rooms, openRoom, publicRooms = false }: {
+  rooms: SoloRoom[]; openRoom: (id: string) => void; publicRooms?: boolean
 }) {
   if (!rooms.length) return null
   return <section className="panel room-list">
-    <h2>Your private auctions</h2>
+    <h2>{publicRooms ? "Your public auctions" : "Your private auctions"}</h2>
     {rooms.map(room => <div className="room-row" key={room.roomId}>
       <div><strong>{room.edition} · {room.teamCode}</strong>
         <p>{room.status === "LOBBY" ? "Waiting to start" : room.status === "ACTIVE" ? "In progress" : "Complete"}</p>
@@ -95,13 +95,13 @@ export function PrivateRoomList({ rooms, openRoom }: {
   </section>
 }
 
-export function InviteLobby({ code, seats, own, host }: {
-  code?: string | null; seats: Seat[]; own: number; host: boolean
+export function InviteLobby({ code, seats, own, host, publicRoom = false }: {
+  code?: string | null; seats: Seat[]; own: number; host: boolean; publicRoom?: boolean
 }) {
   const [copied, setCopied] = useState("")
   return <div className="invite-lobby">
-    <h2>Private IPL lobby</h2>
-    <p>{host ? "Share the code, then start when your friends are ready." : "The host starts when everyone is ready."}
+    <h2>{publicRoom ? "Public IPL lobby" : "Private IPL lobby"}</h2>
+    <p>{host ? (publicRoom ? "Signed-in players can find this lobby. Start when everyone is ready." : "Share the code, then start when your friends are ready.") : "The host starts when everyone is ready."}
       {" "}Bots manage the franchises still open at the start.</p>
     {code && <div className="share-code">
       <div><span>Room code</span><strong>{code}</strong></div>

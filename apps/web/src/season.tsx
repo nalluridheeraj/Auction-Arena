@@ -57,7 +57,7 @@ export function SeasonHero({ label, date, fresh }: { label: string; date?: strin
 }
 
 export function SeasonPicker({ edition, busy, choose }: {
-  edition: Edition; busy: boolean; choose: (id: string, code: string, privateRoom?: boolean) => void
+  edition: Edition; busy: boolean; choose: (id: string, code: string, access?: "private" | "public") => void
 }) {
   const teams = edition.teams ?? []
   const [code, setCode] = useState(teams[0]?.code)
@@ -85,7 +85,8 @@ export function SeasonPicker({ edition, busy, choose }: {
       <div><h2>{team.name}</h2><p>{team.size} on squad · {edition.maxRoster - team.size} places open · {(edition.overseasLimit ?? 0) - team.overseas} overseas places left</p></div>
       <div className="season-actions">
         <button className="primary" disabled={busy} onClick={() => choose(edition.id, team.code)}>Manage {team.code} · {rupees(team.purse)}</button>
-        <button className="secondary" disabled={busy} onClick={() => choose(edition.id, team.code, true)}>Create private room</button>
+        <button className="secondary" disabled={busy} onClick={() => choose(edition.id, team.code, "private")}>Create private room</button>
+        <button className="secondary" disabled={busy} onClick={() => choose(edition.id, team.code, "public")}>Create public room</button>
       </div>
     </div>
     <p className="edition">{edition.variant === "fresh" ? "Every franchise starts from scratch. All players are available to scout below." :

@@ -31,9 +31,11 @@ export interface Lobby { roomId: string; edition: string; freeSeats: number }
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  code?: string
+  constructor(status: number, message: string, code?: string) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
@@ -41,7 +43,7 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, { cache: "no-store", ...options })
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new ApiError(response.status, payload?.error?.message ?? "The service is temporarily unavailable.")
+    throw new ApiError(response.status, payload?.error?.message ?? "The service is temporarily unavailable.", payload?.error?.code)
   }
   if (payload === null) throw new ApiError(503, "The service is starting. Try again shortly.")
   return payload as T
