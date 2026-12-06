@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: auctionarena-preview
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: feat/phase-2-solo
+    autoDeployTrigger: "off"
+    dockerCommand: python -m arena.hosted
+    healthCheckPath: /ready
+    envVars:
+      - key: ARENA_DATABASE_URL
+        sync: false
+      - key: ARENA_GITHUB_CLIENT_ID
+        sync: false
+      - key: ARENA_GITHUB_CLIENT_SECRET
+        sync: false
+      - key: ARENA_GITHUB_IDS
+        sync: false
+      - key: ARENA_LOCAL_LOGIN
+        value: "0"

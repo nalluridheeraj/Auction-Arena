@@ -54,6 +54,14 @@ For Vite hot reload, set the backend's `ARENA_ORIGIN` to `http://localhost:5173`
 
 From `apps/backend`, install `requirements-test.txt`, set `ARENA_TEST_DATABASE_URL` to a disposable loopback PostgreSQL database, and run `python -m pytest -q`. Tests use temporary schemas and run the Alembic migrations for each case. From `apps/web`, run `npm ci` and `npm run build` to check the TypeScript client. GitHub Actions uses standard public-repository runners.
 
+### Hosted preview
+
+The Render Blueprint in `render.yaml` defines one **Free** Docker service in Singapore with automatic deploys off. Use a Render Hobby workspace with no payment method and a dedicated Neon Free database. Render supplies the service origin through `RENDER_EXTERNAL_URL`. Set the variables marked for input in the Blueprint dashboard. Keep credentials out of the repository and chat.
+
+Use the direct Neon connection string with the `postgresql+psycopg://` scheme and `sslmode=verify-full&sslrootcert=system`. The startup command verifies the database configuration, rejects IPL research data, and applies the schema before the `/ready` health check can pass. Register the GitHub OAuth callback against the exact assigned Render URL. Add only the numeric GitHub IDs for the host and invited testers to the cohort.
+
+For the external smoke test, sign in on two devices using distinct allowlisted accounts. Create a **Practice room**, share its room link, join it on the second device, place a bid, and reload the second device to confirm the same room state. The hosted test uses fictional players. IPL imports stay local until publication clearance.
+
 ### Hosted preview gate
 
 The GitHub OAuth adapter uses a fixed configured origin, S256 PKCE, one-time state, and an allowlist of GitHub numeric user IDs. A hosted preview requires an HTTPS `ARENA_ORIGIN`, a TLS-verified PostgreSQL URL, `ARENA_GITHUB_CLIENT_ID`, `ARENA_GITHUB_CLIENT_SECRET`, and a comma-separated `ARENA_GITHUB_IDS` allowlist. Register the callback at the configured origin plus `/auth/callback`, use `/health` for liveness, and run migrations from a trusted operator session. Validate the provider quotas, live OAuth loop, and same-origin WSS before hosting. The localhost-only practice sign-in is opt-in. [₹0 hosting plan](docs/SCALABILITY.md#accounts-and-cost-controls)
