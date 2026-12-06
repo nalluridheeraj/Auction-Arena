@@ -137,7 +137,7 @@ function App() {
     <div className={liveBid ? "shell has-live-bid" : "shell"}>
       <header className="topbar">
         <button className="brand" onClick={() => { setError(""); navigate(null) }} aria-label="AuctionArena lobby">
-          <span className="brand-mark" aria-hidden="true">A</span><span>Auction<span className="brand-accent">Arena</span></span>
+          <span className="brand-mark" aria-hidden="true">A</span><span>AuctionArena</span>
         </button>
         {session && (
           <div className="account">

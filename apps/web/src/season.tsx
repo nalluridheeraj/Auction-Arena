@@ -30,24 +30,16 @@ export function Guide({ date }: { date?: string }) {
   </details>
 }
 
-export function SeasonHero({ label = "IPL 2027", date, children }: {
-  label?: string; date?: string; children?: React.ReactNode
-}) {
+export function SeasonHero({ label, date }: { label: string; date?: string }) {
   return <div className="season-hero">
     <div className="hero-copy">
-      <p className="eyebrow">AuctionArena <span> / </span> Solo simulation</p>
+      <p className="eyebrow">{date ? "Mini-auction simulation" : "Cricket auction simulator"}</p>
       <h1>{label}</h1>
-      {date && <p className="snapshot-date"><span aria-hidden="true"/> Pre-auction snapshot · {new Intl.DateTimeFormat("en-IN", {
+      {date && <p className="snapshot-date">Pre-auction snapshot · {new Intl.DateTimeFormat("en-IN", {
         day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
       }).format(new Date(date))}</p>}
-      {children}
     </div>
   </div>
-}
-
-const franchiseColours: Record<string, string> = {
-  CSK: "#f7ce42", DC: "#5ca7ff", GT: "#a7bfdc", KKR: "#c0a1ff", LSG: "#65d9cf",
-  MI: "#55beff", PBKS: "#ff7985", RR: "#ff90ce", RCB: "#fc7771", SRH: "#ff9a55",
 }
 
 export function SeasonPicker({ edition, busy, choose }: {
@@ -58,17 +50,22 @@ export function SeasonPicker({ edition, busy, choose }: {
   const team = teams.find(t => t.code === code)
   if (!team) return null
   return <section className="panel season">
-    <SeasonHero label={edition.label} date={edition.asOf}/>
-    <dl className="season-totals">
-      <div><dt>Franchises</dt><dd>{teams.length}</dd></div>
-      <div><dt>Shortlisted</dt><dd>{edition.poolSize}</dd></div>
-      <div><dt>Open spots</dt><dd>{teams.reduce((n, t) => n + edition.maxRoster - t.size, 0)}</dd></div>
-    </dl>
+    <div className="season-heading">
+      <SeasonHero label={edition.label} date={edition.asOf}/>
+      <dl className="season-totals">
+        <div><dt>Franchises</dt><dd>{teams.length}</dd></div>
+        <div><dt>Shortlisted</dt><dd>{edition.poolSize}</dd></div>
+        <div><dt>Open spots</dt><dd>{teams.reduce((n, t) => n + edition.maxRoster - t.size, 0)}</dd></div>
+      </dl>
+    </div>
     <h2>Choose your franchise</h2>
     <div className="franchises">{teams.map(t =>
       <button key={t.code} aria-pressed={code === t.code} onClick={() => setCode(t.code)}>
-        <strong className="team-code" style={{ color: franchiseColours[t.code] }}>{t.code}</strong>
-        <span>{rupees(t.purse)}</span>
+        <span className="team-option-line">
+          <strong className="team-code">{t.code}</strong>
+          <span className="team-purse">{rupees(t.purse)}</span>
+        </span>
+        <span className="team-option-name">{t.name}</span>
       </button>)}</div>
     <div className="team-preview">
       <div><h2>{team.name}</h2><p>{team.size} on squad · {edition.maxRoster - team.size} places open · {(edition.overseasLimit ?? 0) - team.overseas} overseas places left</p></div>
