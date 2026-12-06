@@ -17,6 +17,7 @@ class Settings:
     github_client_id: str = ""
     github_client_secret: str = ""
     github_ids: frozenset[str] = frozenset()
+    guest_access: bool = False
 
     def __post_init__(self) -> None:
         origin = urlsplit(self.origin)
@@ -51,6 +52,7 @@ class Settings:
             ),
             origin=os.environ.get("ARENA_ORIGIN", cls.origin).rstrip("/"),
             local_login=os.environ.get("ARENA_LOCAL_LOGIN") == "1",
+            guest_access=os.environ.get("ARENA_GUEST_ACCESS") == "1",
             github_client_id=os.environ.get("ARENA_GITHUB_CLIENT_ID", ""),
             github_client_secret=os.environ.get("ARENA_GITHUB_CLIENT_SECRET", ""),
             github_ids=frozenset(

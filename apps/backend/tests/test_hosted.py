@@ -57,6 +57,35 @@ def test_migration_preflight_preserves_ipl_publication_gate(settings):
         engine.dispose()
 
 
+def test_guest_access_keeps_two_browser_sessions_separate(settings):
+    settings = replace(settings, origin=ORIGIN, local_login=False, guest_access=True)
+    with TestClient(
+        create_app(settings),
+        base_url=ORIGIN,
+        backend_options={"loop_factory": asyncio.SelectorEventLoop},
+    ) as client:
+        assert client.get("/api/v1/config").json() == {
+            "guestAccess": True,
+            "localSignIn": False,
+            "githubSignIn": False,
+        }
+        assert client.get("/auth/login").status_code == 404
+        assert client.post("/auth/guest").status_code == 403
+        first = client.post("/auth/guest", headers={"Origin": ORIGIN})
+        assert first.status_code == 200
+        assert "Secure" in first.headers["set-cookie"]
+        assert "HttpOnly" in first.headers["set-cookie"]
+        session = client.get("/api/v1/session").json()
+        repeated = client.post("/auth/guest", headers={"Origin": ORIGIN})
+        assert "set-cookie" not in repeated.headers
+        assert client.get("/api/v1/session").json() == session
+        client.cookies.clear()
+        assert client.post("/auth/guest", headers={"Origin": ORIGIN}).status_code == 200
+        second_session = client.get("/api/v1/session").json()
+        assert second_session["csrfToken"] != session["csrfToken"]
+        assert second_session["account"]["name"].startswith("Guest ")
+
+
 def test_https_cohort_two_accounts_join_and_bid(settings, monkeypatch):
     settings = replace(
         settings,

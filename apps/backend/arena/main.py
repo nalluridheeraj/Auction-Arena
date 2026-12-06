@@ -100,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     invites = InviteRateLimit()
+    guest_starts: deque[float] = deque()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -162,7 +163,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         token = request.cookies.get(SESSION_COOKIE)
         account = await identity.account(token)
         if account is None:
-            raise ArenaError("UNAUTHENTICATED", "Sign in to continue.", 401)
+            message = "Reload to reconnect." if settings.guest_access else "Sign in to continue."
+            raise ArenaError("UNAUTHENTICATED", message, 401)
         if mutate:
             require_origin(request)
             if not secrets.compare_digest(
@@ -200,8 +202,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/config")
     async def configuration():
         return {
-            "localSignIn": settings.local_login,
-            "githubSignIn": bool(settings.github_client_id),
+            "guestAccess": settings.guest_access,
+            "localSignIn": settings.local_login and not settings.guest_access,
+            "githubSignIn": bool(settings.github_client_id) and not settings.guest_access,
         }
 
     @app.get("/api/v1/session")
@@ -212,9 +215,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers={"Cache-Control": "no-store"},
         )
 
+    @app.post("/auth/guest")
+    async def guest_session(request: Request):
+        if not settings.guest_access:
+            raise ArenaError("NOT_FOUND", "Guest access is unavailable.", 404)
+        require_origin(request)
+        if await identity.account(request.cookies.get(SESSION_COOKIE)):
+            return JSONResponse({"ready": True}, headers={"Cache-Control": "no-store"})
+        now = monotonic()
+        while guest_starts and now - guest_starts[0] >= 60:
+            guest_starts.popleft()
+        if len(guest_starts) >= 30:
+            raise ArenaError("RATE_LIMITED", "Wait a minute and reload to enter the auction.", 429)
+        guest_starts.append(now)
+        subject = secrets.token_hex(16)
+        token = await identity.login("guest", subject, "Guest " + subject[-6:].upper(), None)
+        response = JSONResponse({"ready": True})
+        session_cookie(response, token)
+        return response
+
     @app.post("/auth/local")
     async def local_login(request: Request, body: LocalInput):
-        if not settings.local_login:
+        if settings.guest_access or not settings.local_login:
             raise ArenaError("NOT_FOUND", "Sign-in route unavailable.", 404)
         require_origin(request)
         subject = (
@@ -237,6 +259,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/auth/login")
     async def github_login():
+        if settings.guest_access:
+            raise ArenaError("NOT_FOUND", "Sign-in route unavailable.", 404)
         state, url = await identity.github_start()
         response = RedirectResponse(url, status_code=303)
         response.set_cookie(
@@ -253,6 +277,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/auth/callback")
     async def github_callback(request: Request, code: str = "", state: str = ""):
+        if settings.guest_access:
+            raise ArenaError("NOT_FOUND", "Sign-in route unavailable.", 404)
         token = await identity.github_finish(
             code,
             state,

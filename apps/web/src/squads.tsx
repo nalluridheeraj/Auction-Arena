@@ -89,7 +89,7 @@ export function SquadExplorer({ seats, own, overseasLimit, maxRoster, complete }
         {seat.franchise ?? seat.name}{seat.seat === own ? " (your squad)" : ""}
       </option>)}
     </select>
-    <div className="squad-metrics">
+    <div className="squad-metrics franchise-accent" data-franchise={team.name}>
       <strong>{rupees(team.remainingMinor ?? "0")} left</strong>
       <span>{squad.length}/{maxRoster} squad · {squad.filter(p => p.overseas).length}/{overseasLimit} overseas</span>
     </div>
@@ -110,7 +110,7 @@ export function StrengthResults({ results, own }: { results: AuctionResults; own
     </div>
     <div className="strength-list">{results.teams.map(team => {
       const winner = results.winners.includes(team.seat)
-      return <details key={team.seat} className="strength-team">
+      return <details key={team.seat} className="strength-team franchise-accent" data-franchise={team.code}>
         <summary>
           <span><strong>{team.code}{team.seat === own ? " (you)" : ""}</strong>
             <span className="edition">{winner ? "Winner · " : ""}{!team.eligible ? "Ineligible · " : ""}{team.covered}/{team.xi.length} XI covered</span></span>

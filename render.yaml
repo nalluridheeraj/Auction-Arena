@@ -19,3 +19,5 @@ services:
         sync: false
       - key: ARENA_LOCAL_LOGIN
         value: "0"
+      - key: ARENA_GUEST_ACCESS
+        value: "0"

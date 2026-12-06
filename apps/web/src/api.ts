@@ -1,4 +1,4 @@
-export interface Config { localSignIn: boolean; githubSignIn: boolean }
+export interface Config { guestAccess: boolean; localSignIn: boolean; githubSignIn: boolean }
 export interface Session { account: { name: string }; csrfToken: string }
 export interface FranchiseChoice {
   code: string

@@ -19,7 +19,7 @@ Review metered usage after each test window and weekly during the preview. When 
 
 ## Preview workload and service objectives
 
-Initial admission cap **20 concurrent WebSockets and three active rooms**. Room discovery is public within the admitted preview cohort. Run a 30-minute warm test at 5 admitted bids/s with 10/s for a 60-second burst. Include all four modes across scenarios, paired ten-human rooms, mixed human and bot seats, duplicate retries and a close/extension race. Run hosted smoke and small cohort tests inside provider usage limits. Use Docker for repeatable sustained, fault, and multi-gateway testing.
+Initial admission cap **20 concurrent WebSockets and three active rooms**. Room discovery is available to the admitted cohort or, if `ARENA_GUEST_ACCESS=1`, to visitors with an automatically issued guest session. A single instance issues at most 30 new guest sessions per minute. Private room membership and the existing live-room and WebSocket caps still apply. Run a 30-minute warm test at 5 admitted bids/s with 10/s for a 60-second burst. Include all four modes across scenarios, paired ten-human rooms, mixed human and bot seats, duplicate retries and a close/extension race. Run hosted smoke and small cohort tests inside provider usage limits. Use Docker for repeatable sustained, fault, and multi-gateway testing.
 
 | Gate | Proposed pass condition |
 | --- | --- |

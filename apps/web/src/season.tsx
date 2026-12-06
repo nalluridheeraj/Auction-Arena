@@ -74,14 +74,14 @@ export function SeasonPicker({ edition, busy, choose }: {
     </div>
     <h2>Choose your franchise</h2>
     <div className="franchises">{teams.map(t =>
-      <button key={t.code} aria-pressed={code === t.code} onClick={() => setCode(t.code)}>
+      <button key={t.code} className="franchise-accent" data-franchise={t.code} aria-pressed={code === t.code} onClick={() => setCode(t.code)}>
         <span className="team-option-line">
           <strong className="team-code">{t.code}</strong>
           <span className="team-purse">{rupees(t.purse)}</span>
         </span>
         <span className="team-option-name">{t.name}</span>
       </button>)}</div>
-    <div className="team-preview">
+    <div className="team-preview franchise-accent" data-franchise={team.code}>
       <div><h2>{team.name}</h2><p>{team.size} on squad · {edition.maxRoster - team.size} places open · {(edition.overseasLimit ?? 0) - team.overseas} overseas places left</p></div>
       <div className="season-actions">
         <button className="primary" disabled={busy} onClick={() => choose(edition.id, team.code)}>Manage {team.code} · {rupees(team.purse)}</button>

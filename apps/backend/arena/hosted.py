@@ -25,9 +25,12 @@ def read_settings():
         raise ValueError("Configure the hosted HTTPS origin.")
     os.environ["ARENA_ORIGIN"] = origin.rstrip("/")
     settings = Settings.from_env()
-    if not settings.github_client_id or not all(
-        identifier.isascii() and identifier.isdecimal() and int(identifier) > 0
-        for identifier in settings.github_ids
+    if not settings.guest_access and (
+        not settings.github_client_id
+        or not all(
+            identifier.isascii() and identifier.isdecimal() and int(identifier) > 0
+            for identifier in settings.github_ids
+        )
     ):
         raise ValueError("Configure GitHub OAuth and the numeric preview account IDs.")
     try:

@@ -44,10 +44,21 @@ function App() {
   const clockOffset = useRoomState(state => state.clockOffset)
 
   useEffect(() => {
-    api<Config>("/api/v1/config").then(setConfig).catch(report)
-    api<Session>("/api/v1/session").then(setSession).catch(err => {
-      if (!(err instanceof ApiError) || err.status !== 401) report(err)
-    })
+    async function enter() {
+      const options = await api<Config>("/api/v1/config")
+      setConfig(options)
+      try {
+        setSession(await api<Session>("/api/v1/session"))
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 401) throw err
+        if (!options.guestAccess) return
+        const openGuestSession = () => api("/auth/guest", { method: "POST" })
+        if (navigator.locks) await navigator.locks.request("auctionarena.guest", openGuestSession)
+        else await openGuestSession()
+        setSession(await api<Session>("/api/v1/session"))
+      }
+    }
+    void enter().catch(report)
     const pop = () => setRoomId(getRoomId())
     window.addEventListener("popstate", pop)
     return () => window.removeEventListener("popstate", pop)
@@ -155,12 +166,12 @@ function App() {
         {session && (
           <div className="account">
             <span>{session.account.name}</span>
-            <button className="secondary compact" disabled={busy} onClick={() => void run(async () => {
+            {!config?.guestAccess && <button className="secondary compact" disabled={busy} onClick={() => void run(async () => {
               await api("/auth/logout", mutation(session.csrfToken))
               clearPending()
               setSession(null)
               navigate(null)
-            })}>Sign out</button>
+            })}>Sign out</button>}
           </div>
         )}
       </header>
@@ -181,8 +192,8 @@ function App() {
                     setSession(await api<Session>("/api/v1/session"))
                   })}>{player === "guest" ? "Play as a guest" : player === "amber" ? "Play as Amber" : "Play as Indigo"}</button>
               ))}
-              {config && !config.githubSignIn && !config.localSignIn && <p>Sign-in is currently unavailable.</p>}
-              {!config && !error && <p role="status">Starting AuctionArena…</p>}
+              {config && !config.guestAccess && !config.githubSignIn && !config.localSignIn && <p>Sign-in is currently unavailable.</p>}
+              {(!config || config.guestAccess) && !error && <p role="status">Starting AuctionArena…</p>}
             </div>
           </section>
         ) : !roomId ? (
@@ -194,7 +205,7 @@ function App() {
                 <button className="secondary" key={e.id} aria-pressed={selectedSeason?.id === e.id}
                   onClick={() => setSeasonChoice(e.id)}>
                   <strong>{e.variant === "fresh" ? "IPL Auction" : "IPL 2027 Mini Auction"}</strong>
-                  <span>{e.variant === "fresh" ? "All players · ₹120 cr each" : "Real retentions and purses"}</span>
+                  <span>{e.variant === "fresh" ? "Mega auction · ₹120 cr each" : "Real retentions and purses"}</span>
                 </button>)}
             </nav>}
             {selectedSeason && <SeasonPicker key={selectedSeason.id} edition={selectedSeason} busy={busy} choose={create}/>}
@@ -251,7 +262,7 @@ function App() {
               <div className="auction-grid">
                 <section className="panel live-lot" id="auction-lot">
                   {season && <div className="room-quick"><a className="squads-link" href="#room-squads">View all squads ↓</a></div>}
-                  {season && own && <div className="my-team">
+                  {season && own && <div className="my-team franchise-accent" data-franchise={own.name}>
                     <strong>{own.name} · {money(own.remainingMinor)} left</strong>
                     <span>{squad.length}/{room.maxRoster} squad · {overseas}/{room.overseasLimit} overseas</span>
                     <span>{overseasOpen === 0 ? "Overseas places full" : overseasOpen + " overseas " + (overseasOpen === 1 ? "place" : "places") + " left"}</span>
@@ -287,7 +298,7 @@ function App() {
                       <dl className="price-grid">
                         <div><dt>{lot.leaderMinor ? "Leading bid" : "Reserve"}</dt>
                           <dd>{money(lot.leaderMinor ?? lot.reserveMinor)}</dd></div>
-                        <div><dt>{lot.closed ? "Winner" : "Leader"}</dt><dd>{leader?.name ?? "—"}</dd></div>
+                        <div><dt>{lot.closed ? "Winner" : "Leader"}</dt><dd className="franchise-code" data-franchise={leader?.franchise ? leader.name : undefined}>{leader?.name ?? "—"}</dd></div>
                       </dl>
                       {!lot.closed && (
                         <div className={season ? "bid-dock" : undefined}>

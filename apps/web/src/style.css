@@ -2,13 +2,13 @@
 @import "@fontsource-variable/geist/wght.css";
 
 :root {
-  --arena-bg: #0f1520;
-  --arena-panel: #161e2b;
-  --arena-inset: #111926;
-  --arena-border: #303d51;
-  --arena-accent: #9abbf8;
-  --arena-action: #2b5dc4;
-  --arena-action-hover: #3468cb;
+  --arena-bg: #0c1424;
+  --arena-panel: #152238;
+  --arena-inset: #101c30;
+  --arena-border: #304360;
+  --arena-accent: #a9c7ff;
+  --arena-action: #2855aa;
+  --arena-action-hover: #3264c4;
   --arena-text: #f0f3f8;
   --arena-muted: #b1bdd0;
   font-family: "Geist Variable", "Segoe UI", system-ui, sans-serif;
@@ -21,7 +21,7 @@
 
 body { margin: 0; min-width: 320px; background: var(--arena-bg); }
 .shell { max-width: 1180px; margin: auto; padding: 0 24px 48px; }
-.topbar { display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--arena-border); }
+.topbar { display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 2px solid #3f64a1; }
 .brand { display: flex; align-items: center; gap: 11px; font-weight: 660; letter-spacing: -.025em; font-size: 1.125rem; cursor: pointer; }
 .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; background: #234c99; color: white; border-radius: 6px; font-weight: 700; }
 .account, .section-head, .room-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
@@ -42,6 +42,30 @@ p { line-height: 1.55; }
 .compact { font-size: .85rem; }
 button:disabled { color: #a6b4c8; background: #233047; border-color: #304058; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--arena-accent); outline-offset: 3px; }
+
+[data-franchise="CSK"] { --franchise: #f9cd05; --franchise-trim: #0a1172; }
+[data-franchise="DC"] { --franchise: #17479e; --franchise-trim: #ed1c24; }
+[data-franchise="GT"] { --franchise: #1c2c43; --franchise-trim: #dbbe6e; }
+[data-franchise="KKR"] { --franchise: #3a225d; --franchise-trim: #b3a123; }
+[data-franchise="LSG"] { --franchise: #00a2e0; --franchise-trim: #ff7d19; }
+[data-franchise="MI"] { --franchise: #004ba0; --franchise-trim: #b49759; }
+[data-franchise="PBKS"] { --franchise: #dd1f2d; --franchise-trim: #a7a8aa; }
+[data-franchise="RR"] { --franchise: #ea1a85; --franchise-trim: #004ba0; }
+[data-franchise="RCB"] { --franchise: #ec1c24; --franchise-trim: #b49759; }
+[data-franchise="SRH"] { --franchise: #ff822a; --franchise-trim: #000; }
+.franchise-accent[data-franchise] {
+  border-inline-start: 4px solid var(--franchise, var(--arena-border));
+  box-shadow: inset 2px 0 var(--franchise-trim, transparent);
+}
+.franchises .franchise-accent[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--franchise, var(--arena-action)) 30%, var(--arena-inset));
+  border-color: var(--arena-accent);
+  border-inline-start-color: var(--franchise, var(--arena-accent));
+}
+.franchise-code[data-franchise] {
+  text-decoration: underline var(--franchise, var(--arena-accent)) 3px;
+  text-underline-offset: 5px;
+}
 .room-list > p { padding-top: 12px; }
 .room-row { min-height: 58px; padding-block: 8px; border-top: 1px solid var(--arena-border); }
 .room-list .room-row { margin-top: 10px; }
