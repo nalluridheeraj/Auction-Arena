@@ -40,6 +40,15 @@ def test_bid_steps_slots_and_bot_variation():
         bid_error(rules, player, Bidder(1, 3000, ()), None, None, 35)
         == "INVALID_INCREMENT"
     )
+    domestic = Player("Domestic", "Bowler", 30, 0, False, {"form": None})
+    assert (
+        bid_error(rules, domestic, Bidder(1, 3000, (player,) * 8), None, None, 30)
+        is None
+    )
+    assert (
+        bid_error(rules, domestic, Bidder(1, 3000, (domestic,) * 25), None, None, 30)
+        == "ROSTER_LIMIT"
+    )
     bot = Bidder(2, 3000, (), "balanced-v2")
     plans = [
         plan_lot(rules, player, [bot], 10, seed, 1, 0, 16000) for seed in range(100)
@@ -72,9 +81,13 @@ def test_rounds_and_recovery(settings):
                 "position": -1,
                 "retained": True,
                 "priceMinor": "500",
-                "overseas": False,
+                "overseas": True,
                 "form": None,
             }
+            retained_squad = [
+                {**retained, "position": -index, "name": f"Retained {index}"}
+                for index in range(1, 8)
+            ]
             players = [
                 {
                     "name": name,
@@ -98,7 +111,12 @@ def test_rounds_and_recovery(settings):
                 "rules": {**POLICY, "accelerated_after": 1},
                 "teams": [
                     {"code": "B", "name": "Beta", "purse": 30, "squad": []},
-                    {"code": "A", "name": "Alpha", "purse": 3000, "squad": [retained]},
+                    {
+                        "code": "A",
+                        "name": "Alpha",
+                        "purse": 3000,
+                        "squad": retained_squad,
+                    },
                 ],
             }
             async with sessions.begin() as db:
@@ -117,8 +135,8 @@ def test_rounds_and_recovery(settings):
                         ruleset_id="sample",
                         dataset_id="season-" + uuid4().hex,
                         min_roster=1,
-                        max_roster=4,
-                        role_limit=4,
+                        max_roster=25,
+                        role_limit=25,
                         season=season,
                     )
                 )
@@ -142,7 +160,7 @@ def test_rounds_and_recovery(settings):
                 assert sum(r is not None for r in results) == 1
 
             first = await snapshot()
-            assert first["seats"][0]["squad"] == [retained]
+            assert first["seats"][0]["squad"] == retained_squad
             assert [s["remainingMinor"] for s in first["seats"]] == ["3000", "30"]
             await rooms.lobby_command(rid, actor, uuid4(), "start")
             lot = (await snapshot())["lot"]
@@ -165,14 +183,20 @@ def test_rounds_and_recovery(settings):
             assert pause["pendingRound"] == "accelerated"
             assert [p["position"] for p in pause["candidates"]] == [2, 3]
             assert pause["seats"][0]["remainingMinor"] == "1100"
-            assert pause["seats"][0]["squad"][1]["feeMinor"] == "1800"
+            assert pause["seats"][0]["squad"][7]["feeMinor"] == "1800"
+            assert pause["seats"][0]["squad"][7]["feeExcessMinor"] == "100"
             cmd = uuid4()
             result, _ = await rooms.nominate(rid, actor, cmd, "accelerated", [3])
             assert await rooms.nominate(rid, actor, cmd, "accelerated", [3]) == (
                 result,
                 None,
             )
-            assert (await snapshot())["lot"]["athlete"] == "Third"
+            third = (await snapshot())["lot"]
+            assert third["athlete"] == "Third"
+            result, event = await rooms.bid(
+                rid, actor, uuid4(), UUID(third["id"]), 1900
+            )
+            assert result["code"] == "OVERSEAS_LIMIT" and event is None
             await close()
             assert (await snapshot())["pendingRound"] == "recall"
             with pytest.raises(ArenaError):

@@ -37,6 +37,7 @@ export interface Candidate extends PlayerInfo {
 export interface Acquisition extends PlayerInfo {
   retained?: boolean
   feeMinor?: string
+  feeExcessMinor?: string
   position: number
   name: string
   role: string

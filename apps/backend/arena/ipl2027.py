@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from .database import Edition
 
 RULESET = "ipl-mini-2027-sim-v1"
+AUCTION_PURSE = 13000
 POLICY = {
     "overseas_limit": 8,
     "steps": [[100, 10], [200, 20], [500, 25]],
@@ -101,6 +102,11 @@ def build_season(data):
                         "priceMinor": str(money(row["listed_salary_lakh"])),
                     }
                 )
+        purse = money(team["remaining_purse_lakh"])
+        require(
+            purse == AUCTION_PURSE - money(team["published_committed_lakh"]),
+            f"Invalid published purse split for {code}",
+        )
         overseas = sum(p["overseas"] for p in squad)
         require(
             len(squad) == team["preauction_players"] == 25 - team["open_slots"]
@@ -113,7 +119,7 @@ def build_season(data):
             {
                 "code": code,
                 "name": team["team_name"],
-                "purse": money(team["remaining_purse_lakh"]),
+                "purse": purse,
                 "squad": squad,
             }
         )

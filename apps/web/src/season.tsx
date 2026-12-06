@@ -10,16 +10,19 @@ export function rupees(value: string) {
 
 export function Guide({ date }: { date?: string }) {
   return <details className="guide">
-    <summary>Rules, simulation settings and sources</summary>
-    <p>Finish with 18–25 players, including at most 8 overseas. Retained and traded players already count.
-      Keep ₹30 L for each remaining place needed to reach 18. There is no right-to-match round.
-      The full bid comes out of the purse. Overseas player fees are capped at ₹18 cr.</p>
-    <p>Simulation settings · Bids rise by ₹5 L below ₹1 cr, ₹10 L below ₹2 cr, ₹20 L below ₹5 cr and ₹25 L thereafter.
-      The auctioneer’s actual increments and timing may vary. Opening lots run for 16 seconds.
-      A bid leaves at least 6 seconds to respond.</p>
-    <p>After the first 87, nominate from the remaining list. Each bot can add up to four names.
-      One final recall covers unsold and unpresented players, with up to two picks per bot.
-      These shorter lots run for 9 seconds. The auction continues while you’re away and waits at nomination breaks.</p>
+    <summary>IPL auction rules and sources</summary>
+    <ul className="rule-list">
+      <li><strong>Squad size</strong> · 18–25 players, with at most 8 overseas. Retained and traded players count toward both limits.</li>
+      <li><strong>Purse</strong> · Each team starts with its published balance from the ₹130 cr auction purse. A player opens at their listed base price. The full winning bid comes out of the balance.</li>
+      <li><strong>Overseas contracts</strong> · The player receives up to ₹18 cr. Any excess goes to the BCCI player welfare fund.</li>
+      <li><strong>Mini auction</strong> · No right to match. See the <a href="https://www.iplt20.com/news/article/1-220-players-feature-on-auction-register-for-tata-ipl-2027-player-auction">official squad and purse figures</a>.</li>
+    </ul>
+    <p><strong>Simulation settings</strong> · Keep ₹30 L for each spot still needed to reach 18.
+      Bids rise by ₹5 L below ₹1 cr, ₹10 L below ₹2 cr, ₹20 L below ₹5 cr and ₹25 L thereafter.
+      Opening lots run for 16 seconds. A bid leaves at least 6 seconds to respond.</p>
+    <p>The <a href="https://www.cricbuzz.com/cricket-news/141156/wiaan-mulder-michael-bracewell-and-32-indians-added-to-ipl-2027-auction-list-cricbuzzcom">reported order</a>
+      {" "}calls the first 87 players before accelerated nominations. The app then runs one final recall for unsold and unpresented players.
+      The shorter lots run for 9 seconds. Bots can nominate up to four players in the accelerated round and two in the recall.</p>
     <p>Independent simulation using the <a href="https://www.iplt20.com/auction/2027">IPL pre-auction figures</a> reviewed {date}.
       All sales here are simulated. Recent form uses up to 50 covered T20 appearances per player
       from <a href="https://cricsheet.org/">Cricsheet</a> under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a>.
@@ -109,7 +112,8 @@ export function Roster({ players, money }: { players: Acquisition[]; money: (val
       <details className="member"><summary><strong>{p.name}{p.overseas ? " · OS" : ""}</strong>
         <span>{p.role} · {money(p.priceMinor)}</span></summary>
         <p>{p.overseas ? "Overseas" : "Indian"} · {p.retained ? "Pre-auction salary" : "Winning bid"} {money(p.priceMinor)}</p>
-        {p.feeMinor && p.feeMinor !== p.priceMinor && <p>Player fee {money(p.feeMinor)}</p>}
+        {p.feeMinor && p.feeMinor !== p.priceMinor && <p>Player fee {money(p.feeMinor)}{p.feeExcessMinor &&
+          " · BCCI welfare fund " + money(p.feeExcessMinor)}</p>}
         <Recent form={p.form}/>
       </details>}
   </li>)}</ul>

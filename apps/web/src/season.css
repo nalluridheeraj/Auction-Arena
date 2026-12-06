@@ -36,3 +36,28 @@
 .shortlist input { width:100%; padding:12px; border:1px solid #50617a; border-radius:9px; margin-top:12px; }
 .shortlist-results { display:grid; gap:4px; max-height:42vh; overflow:auto; margin-top:6px; }
 .shortlist-results .member { padding-inline:10px; }
+.bid-context,.dock-restriction { display:none; }
+.player-form > summary { display:list-item; padding-block:11px; min-height:44px; }
+.shortlist input,.nominations input[type=search] { font-size:16px; }
+button,input[type=checkbox],summary { touch-action:manipulation; }
+.member > summary,.franchises button { min-height:44px; }
+@media (max-width:650px) {
+  .shell.has-live-bid { padding-bottom:calc(172px + env(safe-area-inset-bottom)); }
+  .bid-dock {
+    position:fixed; z-index:5; left:0; right:0; bottom:0;
+    display:grid; gap:6px; padding:8px max(14px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    background:#111c2c; border-top:1px solid #465775; box-shadow:0 -6px 20px #080c14c9;
+  }
+  .bid-context { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.88rem; }
+  .bid-context strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dock-clock { white-space:nowrap; font-weight:750; font-variant-numeric:tabular-nums; }
+  .clock-low { color:#ffcf8e; }
+  .dock-restriction { display:block; font-size:.8rem; }
+  .inline-restriction { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .topbar { min-height:63px; }
+  .my-team { padding:8px 12px; margin-bottom:12px; }
+  .live-lot .price-grid { margin-block:14px; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
+.rule-list { list-style:disc; padding-inline-start:19px; margin-top:9px; color:#adb9cf; }
+.rule-list li { margin-block:7px; }

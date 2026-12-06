@@ -107,9 +107,11 @@ function App() {
   const season = room?.unit === "INR_LAKH"
   const money = season ? rupees : credits
   const overseas = squad.filter(p => p.overseas).length
+  const overseasOpen = Math.max(0, (room?.overseasLimit ?? 0) - overseas)
+  const liveBid = Boolean(season && room?.status === "ACTIVE" && !room.pendingRound && lot && !lot.closed)
   const bidBlock = room && lot && own && !lot.closed && own.seat !== lot.leaderSeat
     ? squad.length >= room.maxRoster ? "Your squad is full."
-      : lot.overseas && room.overseasLimit !== undefined && overseas >= room.overseasLimit ? "Your overseas places are full."
+      : lot.overseas && room.overseasLimit !== undefined && overseas >= room.overseasLimit ? "Overseas limit reached (" + overseas + "/" + room.overseasLimit + ")."
       : squad.filter(player => player.role === lot.role).length >= room.roleLimit ? "You’ve filled this role’s quota."
       : BigInt(own.remainingMinor) < BigInt(lot.nextBidMinor) +
           BigInt(Math.max(0, room.minRoster - squad.length - 1)) * BigInt(room.minReserveMinor)
@@ -120,6 +122,9 @@ function App() {
     own.seat !== lot.leaderSeat && !bidBlock,
   )
 
+  const bidLabel = lot && (pending ? "Confirming bid…" : !online ? "Reconnecting…" :
+    leader === own && own ? "You’re leading" : remaining === 0 ? "Awaiting result…" : "Bid " + money(lot.nextBidMinor))
+
   function create(editionId: string, teamCode?: string) {
     if (!session) return
     void run(async () => {
@@ -129,7 +134,7 @@ function App() {
   }
 
   return (
-    <div className="shell">
+    <div className={liveBid ? "shell has-live-bid" : "shell"}>
       <header className="topbar">
         <button className="brand" onClick={() => { setError(""); navigate(null) }} aria-label="AuctionArena lobby">
           <span className="brand-mark" aria-hidden="true">A</span><span>AuctionArena</span>
@@ -223,6 +228,7 @@ function App() {
                   {season && own && <div className="my-team">
                     <strong>{own.name} · {money(own.remainingMinor)} left</strong>
                     <span>{squad.length}/{room.maxRoster} squad · {overseas}/{room.overseasLimit} overseas</span>
+                    <span>{overseasOpen === 0 ? "Overseas places full" : overseasOpen + " overseas " + (overseasOpen === 1 ? "place" : "places") + " left"}</span>
                   </div>}
                   {room.pendingRound ? <Nominations key={room.pendingRound} stage={room.pendingRound}
                     candidates={room.candidates ?? []} busy={busy || !online}
@@ -231,8 +237,11 @@ function App() {
                         mutation(session.csrfToken, { stage: room.pendingRound, positions }))
                     })}/> : room.status === "COMPLETE" && room.mode === "solo" ? (
                     <div className="result-summary">
-                      <h2>{squad.length >= room.minRoster ? "Squad target reached" : "Squad target missed"}</h2>
-                      <p>{squad.length} signed · Target {room.minRoster} · {money(own?.remainingMinor ?? "0")} left</p>
+                      <h2>{season ? (squad.length < room.minRoster ? "Squad below IPL minimum" :
+                        squad.length > room.maxRoster || overseas > (room.overseasLimit ?? 0) ? "Squad over IPL limit" : "Squad meets IPL limits") :
+                        squad.length >= room.minRoster ? "Squad target reached" : "Squad target missed"}</h2>
+                      <p>{squad.length} players · {season ? "Minimum " : "Target "}{room.minRoster}{season &&
+                        " · " + overseas + "/" + room.overseasLimit + " overseas"} · {money(own?.remainingMinor ?? "0")} left</p>
                       <Roster players={squad} money={money}/>
                       <button className="secondary" onClick={() => navigate(null)}>Back to lobby</button>
                     </div>
@@ -252,17 +261,25 @@ function App() {
                         <div><dt>{lot.closed ? "Winner" : "Leader"}</dt><dd>{leader?.name ?? "—"}</dd></div>
                       </dl>
                       {!lot.closed && (
-                        <button className="primary bid" disabled={!canBid} onClick={bid}>
-                          {pending ? "Confirming bid…" : "Bid " + money(lot.nextBidMinor)}
-                        </button>
+                        <div className={season ? "bid-dock" : undefined}>
+                          {season && <div className="bid-context">
+                            <strong>{lot.athlete}</strong>
+                            <span aria-hidden="true" className={remaining <= 5 ? "dock-clock clock-low" : "dock-clock"}>{remaining}s</span>
+                          </div>}
+                          <button className="primary bid" disabled={!canBid} onClick={bid}>
+                            {bidLabel}
+                          </button>
+                          {season && bidBlock && <p className="dock-restriction">{bidBlock}</p>}
+                        </div>
                       )}
-                      <p className="feedback" role="status">{lot.closed && room.nextLotAt
+                      <p className={liveBid && bidBlock ? "feedback inline-restriction" : "feedback"} role="status">{lot.closed && room.nextLotAt
                         ? (leader ? leader.name + " signed this player. Next lot opening…" : "Unsold. Next lot opening…")
                         : !lot.closed && own && leader === own ? "You’re leading." : bidBlock || feedback || (lot.closed && !leader ? "Lot unsold." : "")}</p>
-                      {season && <>
+                      {season && <details className="guide player-form" open={lot.closed}>
+                        <summary>Player profile and T20 form</summary>
                         <p className="edition">{[lot.category, lot.hand, lot.bowling, lot.iplMatches != null ? lot.iplMatches + " IPL matches listed" : null].filter(Boolean).join(" · ")}</p>
                         <Recent form={lot.form}/>
-                      </>}
+                      </details>}
                     </>
                   ) : (
                     <>
@@ -284,7 +301,7 @@ function App() {
                     </>
                   )}
                 </section>
-                <aside className="panel seats">
+                <aside className="panel seats" id="room-squads">
                   <h2>{room.mode === "solo" ? "Squads and purses" : "Bidder purses"}</h2>
                   {room.seats.map(seat => room.mode === "solo" ? (
                     <details className="squad" key={seat.seat}>

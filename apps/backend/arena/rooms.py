@@ -808,21 +808,20 @@ class Rooms:
     @staticmethod
     def _acquisition(lot: Lot, catalog: Catalog) -> dict:
         player = catalog.players[Rooms._index(lot) - 1]
+        fee = {}
+        if player.overseas and catalog.rules.overseas_fee_cap is not None:
+            player_fee = min(lot.leader_amount, catalog.rules.overseas_fee_cap)
+            fee = {
+                "feeMinor": str(player_fee),
+                "feeExcessMinor": str(lot.leader_amount - player_fee),
+            }
         return {
             "position": lot.position,
             "name": player.name,
             "role": player.role,
             "priceMinor": str(lot.leader_amount),
             **(player.info or {}),
-            **(
-                {
-                    "feeMinor": str(
-                        min(lot.leader_amount, catalog.rules.overseas_fee_cap)
-                    )
-                }
-                if player.overseas and catalog.rules.overseas_fee_cap
-                else {}
-            ),
+            **fee,
         }
 
     async def sync(self, room_id: UUID, actor: UUID, cursor: int | None) -> list[dict]:
