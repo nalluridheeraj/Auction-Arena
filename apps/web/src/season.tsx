@@ -8,7 +8,21 @@ export function rupees(value: string) {
   return lakh >= 100 ? "₹" + (lakh / 100).toLocaleString("en-IN") + " cr" : "₹" + lakh + " L"
 }
 
-export function Guide({ date }: { date?: string }) {
+export function Guide({ date, fresh = false }: { date?: string; fresh?: boolean }) {
+  if (fresh) return <details className="guide">
+    <summary>Fresh auction rules and sources</summary>
+    <p>Ten teams start with ₹120 cr and zero players. Build an 18–25 player squad with up to eight overseas players.
+      The full winning bid leaves the purse. Every franchise can bid and there are no retention rights or fee caps.</p>
+    <p>The pool combines the last mega-auction shortlist, the revised IPL 2026 auction list, and 2026 squads including replacements.
+      Where available, the most recent published reserve price is used. Squad-only players without a listed reserve open at the
+      simulation minimum of ₹30 L. The opening order and clocks are simulation settings.</p>
+    <p>T20 stats use covered matches through {date}. After the first 144 players, every remaining name can be nominated.
+      The final recall includes available players who went unsold or have yet to be called.</p>
+    <p><a href="https://www.iplt20.com/news/article/tata-ipl-2025-player-auction-list-announced">Mega-auction announcement</a>
+      {" · "}<a href="https://www.iplt20.com/auction/2026">IPL 2026 auction</a>
+      {" · "}<a href="https://www.cricwall.com/ipl/squads/">2026 squads</a>
+      {" · "}<a href="https://cricsheet.org/">Cricsheet</a> under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a></p>
+  </details>
   return <details className="guide">
     <summary>IPL auction rules and sources</summary>
     <ul className="rule-list">
@@ -30,12 +44,12 @@ export function Guide({ date }: { date?: string }) {
   </details>
 }
 
-export function SeasonHero({ label, date }: { label: string; date?: string }) {
+export function SeasonHero({ label, date, fresh }: { label: string; date?: string; fresh?: boolean }) {
   return <div className="season-hero">
     <div className="hero-copy">
-      <p className="eyebrow">{date ? "Mini-auction simulation" : "Cricket auction simulator"}</p>
+      <p className="eyebrow">{fresh ? "Fresh squads · IPL 2026 data" : date ? "Mini-auction simulation" : "Cricket auction simulator"}</p>
       <h1>{label}</h1>
-      {date && <p className="snapshot-date">Pre-auction snapshot · {new Intl.DateTimeFormat("en-IN", {
+      {date && <p className="snapshot-date">{fresh ? "Stats through" : "Pre-auction snapshot ·"} {new Intl.DateTimeFormat("en-IN", {
         day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
       }).format(new Date(date))}</p>}
     </div>
@@ -51,7 +65,7 @@ export function SeasonPicker({ edition, busy, choose }: {
   if (!team) return null
   return <section className="panel season">
     <div className="season-heading">
-      <SeasonHero label={edition.label} date={edition.asOf}/>
+      <SeasonHero label={edition.label} date={edition.asOf} fresh={edition.variant === "fresh"}/>
       <dl className="season-totals">
         <div><dt>Franchises</dt><dd>{teams.length}</dd></div>
         <div><dt>Shortlisted</dt><dd>{edition.poolSize}</dd></div>
@@ -74,18 +88,29 @@ export function SeasonPicker({ edition, busy, choose }: {
         <button className="secondary" disabled={busy} onClick={() => choose(edition.id, team.code, true)}>Create private room</button>
       </div>
     </div>
-    <p className="edition">Review the retained squads before starting. Nine bots manage the other franchises.</p>
+    <p className="edition">{edition.variant === "fresh" ? "Every franchise starts from scratch. All players are available to scout below." :
+      "Review the retained squads before starting. Nine bots manage the other franchises."}</p>
     <Shortlist key={edition.id} edition={edition}/>
-    <Guide date={edition.asOf}/>
+    <Guide date={edition.asOf} fresh={edition.variant === "fresh"}/>
   </section>
+}
+
+function playerMatches(player: Candidate, query: string) {
+  const words = player.name.split(/\s+/)
+  const initials = words.slice(0, -1).map(word => word[0]).join("") + " " + words.at(-1)
+  const fields = [player.name, initials, player.role, player.country, player.setCode, ...(player.priorTeams ?? [])]
+  const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "")
+  const term = plain(query)
+  return !term || fields.some(field => plain(field ?? "").includes(term))
 }
 
 function Shortlist({ edition }: { edition: Edition }) {
   const [players, setPlayers] = useState<Candidate[]>([])
   const [query, setQuery] = useState("")
+  const [limit, setLimit] = useState(40)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
-  const shown = players.filter(p => [p.name, p.role, p.country, p.setCode].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+  const shown = players.filter(player => playerMatches(player, query))
   async function load() {
     setError("")
     setLoading(true)
@@ -104,13 +129,17 @@ function Shortlist({ edition }: { edition: Edition }) {
     {loading && <p role="status">Loading shortlist…</p>}
     {error && <p role="alert">{error} <button className="secondary compact" onClick={() => void load()}>Retry</button></p>}
     {players.length > 0 && <>
-      <input type="search" aria-label="Search shortlist" placeholder="Name, role, country or set" value={query} onChange={e => setQuery(e.target.value)}/>
+      <input type="search" aria-label="Search shortlist" placeholder="Name, role, country or team" value={query} onChange={e => { setQuery(e.target.value); setLimit(40) }}/>
       <p>{shown.length} of {players.length} players</p>
-      <div className="shortlist-results">{shown.map(p => <details key={p.position} className="member">
+      <div className="shortlist-results">{shown.slice(0, limit).map(p => <details key={p.position} className="member">
         <summary><strong>{p.name}</strong><span>{rupees(p.reserveMinor)}</span></summary>
         <p>{p.role} · {p.country} · Set {p.setCode}</p>
+        {p.priorTeams?.length ? <p>2026 squads · {p.priorTeams.join(", ")}</p> : null}
+        {p.reserveSource && <p>Base price source · {p.reserveSource}</p>}
         <Recent form={p.form}/>
-      </details>)}</div>
+      </details>)}
+        {shown.length > limit && <button className="secondary" onClick={() => setLimit(n => n + 40)}>Show more players</button>}
+      </div>
     </>}
   </details>
 }
@@ -149,7 +178,7 @@ export function Nominations({ stage, candidates, submit, busy, multiplayer = fal
 }) {
   const [picked, setPicked] = useState<number[]>([])
   const [query, setQuery] = useState("")
-  const shown = candidates.filter(p => [p.name, p.role, p.country, p.setCode].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+  const shown = candidates.filter(player => playerMatches(player, query))
   return <div className="nominations">
     <p className="eyebrow">Auction paused · Nominations</p>
     <h2>{stage === "accelerated" ? "Accelerated round" : "Final recall"}</h2>

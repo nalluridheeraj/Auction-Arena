@@ -91,3 +91,7 @@ button,input[type=checkbox],summary { touch-action:manipulation; }
   .team-purse { font-size:.76rem; }
   .snapshot-date { font-size:.79rem; }
 }
+.auction-formats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.auction-formats button { display:grid; justify-content:start; gap:3px; min-height:62px; text-align:left; }
+.auction-formats button span { color:var(--arena-muted); font-size:.78rem; font-weight:450; }
+.auction-formats [aria-pressed=true] { border-color:var(--arena-accent); background:#1c2d49; }

@@ -47,13 +47,14 @@ def season_interest(rules: Rules, player: Player, bidder: Bidder, draw: float) -
         if profile.startswith("value") and player.reserve <= 2 * rules.reserve
         else 0
     )
-    return draw + quality * 0.55 + need * 0.07 + value - min(depth, 5) * balance
+    return draw + quality * 0.55 + min(need, 4) * 0.07 + value - min(depth, 5) * balance
 
 
 def season_plans(
     rules, player, bidders, seed, position, opened_ms, deadline_ms, supporters
 ):
     plans = []
+    fresh_candidates = []
     duration = deadline_ms - opened_ms
     for bidder in bidders:
         if not bidder.profile or bid_error(
@@ -77,13 +78,28 @@ def season_plans(
         share = (0.04 + 0.68 * stretch) * (0.32 + quality)
         if bidder.profile.startswith("value"):
             share *= 0.78
+        if rules.spread_bot_purse:
+            # A full rebuild needs spending headroom across the starting XI.
+            slots = max(4, rules.min_roster - len(bidder.squad))
+            room_for_one = available * (2.0 + 2.2 * quality) / slots
+            available = min(available, max(player.reserve, int(room_for_one)))
         ceiling = min(
             available, player.reserve + int((available - player.reserve) * share)
         )
         delay = roll(seed, position * 11 + 2, seat)
         due = opened_ms + int(duration * (0.12 + 0.60 * delay**1.6))
-        counters = int((1 + 48 * stretch) * (0.45 + quality))
-        plans.append(Intent(seat, ceiling, due, counters))
+        counter_scale = 20 if rules.spread_bot_purse else 48
+        counters = int((1 + counter_scale * stretch) * (0.45 + quality))
+        intent = Intent(seat, ceiling, due, counters)
+        if rules.spread_bot_purse:
+            fresh_candidates.append((nominated, interest, intent))
+        else:
+            plans.append(intent)
+    if rules.spread_bot_purse:
+        draw = roll(seed, position * 11 + 3, 0)
+        capacity = 1 + int(draw > 0.25) + int(draw > 0.68) + int(draw > 0.95)
+        fresh_candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        plans = [intent for _, _, intent in fresh_candidates[:capacity]]
     return plans
 
 

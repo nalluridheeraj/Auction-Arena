@@ -115,3 +115,19 @@ Sign in, select a franchise, and choose **Create private room** on the IPL editi
 Private rooms use the same squad explorer, real-time bid validation, and strength rankings as solo play. At each nomination break, guests can save or revise their picks until the host continues. The next round includes the host's picks, saved guest picks, and eligible bot picks.
 
 One PostgreSQL database and a single FastAPI instance support this mode. It uses the preview's existing caps of 20 connected sockets and three running auction rooms. No paid service is required. The imported research edition runs on loopback. Sharing across devices outside that instance requires an authorized HTTPS deployment with publishing rights for its player data and GitHub sign-in for the players.
+
+## IPL Auction · Fresh squads
+
+Choose **IPL Auction** to start a fresh rebuild with the ten IPL franchises. Every franchise opens with **₹120 crore and zero players**. The **IPL 2027 Mini Auction** remains a separate edition with its published retentions and starting purses. Both support solo and private games, live squad views, reconnection, and final Strength % rankings.
+
+The fresh pool combines all 577 rows in the final 2025 mega-auction PDF, all 369 rows in the final IPL 2026 auction PDF, and the published 2026 squads including replacements. Identity review leaves **771 distinct players**. Both source entries for Tejasvi Singh Dahiya map to one player. Distinct players with the same name keep separate records. The match archive's 204 IPL 2026 player identities all map to the pool. Recent and overall T20 figures use covered matches through June 1, 2026. [Final mega-auction list](https://www.iplt20.com/cms/files/jot2qw8s50z1/6E2lO7kLr5D84oVOWK5ObY/528abc7f4c308e5454e22988a2081107/IPL_2025_Auction_List_Nov_19.pdf) · [Final 2026 auction list](https://www.iplt20.com/cms/files/jot2qw8s50z1/6I7aEzrceYYpeUVi2qZm3/ce1814c9d6d5b2a8e112f45202804884/TATA-IPL-2026-Auction-List-8.12.25.pdf) · [2026 squads and replacements](https://www.ipl.com/series/indian-premier-league-2026-129908/squad)
+
+The most recent auction-list reserve is used where available. Players with no published reserve in either list open at the simulation minimum of ₹30 lakh. The configured opening round presents 144 players across roles. Every other player can be nominated from the full pool, and anyone unsold can be recalled. There are no retentions, RTM, or overseas fee caps in this fresh format. Squad and overseas limits still apply.
+
+To load the compiled research manifest into a local database, set `ARENA_DATABASE_URL` to loopback and run from `apps/backend`:
+
+```sh
+python -m arena.ipl_fresh /path/to/ipl_fresh_manifest.json
+```
+
+Keep the manifest outside GitHub and hosted environments pending IPL data publication clearance. The edition uses the existing ₹0 local services.

@@ -73,7 +73,7 @@ class InviteRateLimit:
 class Nominations(BaseModel):
     model_config = ConfigDict(extra="forbid")
     stage: Literal["accelerated", "recall"]
-    positions: list[Annotated[int, Field(strict=True, gt=0)]] = Field(max_length=500)
+    positions: list[Annotated[int, Field(strict=True, gt=0)]] = Field(max_length=1600)
 
 
 class LocalInput(BaseModel):

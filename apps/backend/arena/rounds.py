@@ -53,7 +53,12 @@ def shortlist(
                 bot.seat,
             )
             ranked.append((season_interest(catalog.rules, player, bot, draw), index))
-        limit = min(remaining, 4 if stage == "accelerated" else 2)
+        limit = min(
+            remaining,
+            catalog.rules.bot_accelerated_nominations
+            if stage == "accelerated"
+            else catalog.rules.bot_recall_nominations,
+        )
         for score, index in sorted(ranked, reverse=True)[:limit]:
             if score >= 0.8 or len(bot.squad) < catalog.rules.min_roster:
                 supporters.setdefault(str(index), []).append(bot.seat)

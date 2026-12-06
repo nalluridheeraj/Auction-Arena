@@ -14,6 +14,7 @@ export interface Edition {
   teams?: FranchiseChoice[]
   poolSize?: number
   scored?: boolean
+  variant?: "fresh" | null
   classifiedRetained?: number
   asOf?: string
   overseasLimit?: number

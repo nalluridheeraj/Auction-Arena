@@ -27,6 +27,7 @@ function App() {
   const [config, setConfig] = useState<Config | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [editions, setEditions] = useState<Edition[]>([])
+  const [seasonChoice, setSeasonChoice] = useState<string>()
   const [soloRooms, setSoloRooms] = useState<SoloRoom[]>([])
   const [privateRooms, setPrivateRooms] = useState<SoloRoom[]>([])
   const [lobbies, setLobbies] = useState<Lobby[]>([])
@@ -114,6 +115,7 @@ function App() {
       (b.classifiedRetained ?? 0) - (a.classifiedRetained ?? 0))
     .filter((edition, index, all) => index === all.findIndex(other => other.label === edition.label))
   const squad = own?.squad ?? []
+  const selectedSeason = seasons.find(edition => edition.id === seasonChoice) ?? seasons.find(e => e.variant !== "fresh") ?? seasons[0]
   const season = room?.unit === "INR_LAKH"
   const money = season ? rupees : credits
   const overseas = squad.filter(p => p.overseas).length
@@ -185,8 +187,15 @@ function App() {
         ) : !roomId ? (
           <>
             <div className="join-shortcut"><a className="squads-link" href="#join-private">Join with a room code ↓</a></div>
-            {seasons.map(e =>
-              <SeasonPicker key={e.id} edition={e} busy={busy} choose={create}/>)}
+            {seasons.length > 1 && <nav className="auction-formats" aria-label="Choose an IPL auction">
+              {[...seasons].sort((a, b) => Number(a.variant === "fresh") - Number(b.variant === "fresh")).map(e =>
+                <button className="secondary" key={e.id} aria-pressed={selectedSeason?.id === e.id}
+                  onClick={() => setSeasonChoice(e.id)}>
+                  <strong>{e.variant === "fresh" ? "IPL Auction" : "IPL 2027 Mini Auction"}</strong>
+                  <span>{e.variant === "fresh" ? "All players · ₹120 cr each" : "Real retentions and purses"}</span>
+                </button>)}
+            </nav>}
+            {selectedSeason && <SeasonPicker key={selectedSeason.id} edition={selectedSeason} busy={busy} choose={create}/>}
             <PrivateJoinPanel csrf={session.csrfToken} openRoom={navigate}/>
             <PrivateRoomList rooms={privateRooms} openRoom={navigate}/>
             <section className="intro panel">
@@ -264,7 +273,7 @@ function App() {
                     </div>
                   ) : lot ? (
                     <>
-                      {room.mode === "solo" && <p className="lot-count">{season && "IPL 2027 · " + room.stage + " · "}Lot {lot.position} of {room.lotCount}</p>}
+                      {room.mode === "solo" && <p className="lot-count">{season && room.edition + " · " + room.stage + " · "}Lot {lot.position} of {room.lotCount}</p>}
                       <div className="section-head land">
                         <div><p className="role">{lot.role}{lot.rating ? " · Rating " + lot.rating : ""}</p><h2>{lot.athlete}</h2></div>
                         <span className="timer" aria-label={lot.closed ? "Lot closed" : "Seconds remaining"}>
@@ -297,6 +306,8 @@ function App() {
                         <summary>Player profile and T20 form</summary>
                         <p className="edition">{[lot.category, lot.iplMatches != null ? lot.iplMatches + " IPL matches listed" : null].filter(Boolean).join(" · ")}</p>
                         <PlayerStyle player={lot}/>
+                        {lot.priorTeams?.length ? <p className="edition">2026 squads · {lot.priorTeams.join(", ")}</p> : null}
+                        {lot.reserveSource && <p className="edition">Base price source · {lot.reserveSource}</p>}
                         {lot.overall !== undefined && <OverallStats player={lot}/>}
                         <Recent form={lot.form}/>
                       </details>}
@@ -305,7 +316,7 @@ function App() {
                     <>
                       {room.privateRoom ? <InviteLobby code={room.joinCode} seats={room.seats} own={room.yourSeat} host={room.isHost}/> : <>
                       <h2>{season ? own?.franchise : "Waiting to start"}</h2>
-                      {season && <p>IPL 2027 simulation · Inspect retained squads below. OS marks overseas players. The clock keeps running when you leave.</p>}
+                      {season && <p>{room.edition} simulation · {room.variant === "fresh" ? "All teams start with empty squads." : "Inspect retained squads below."} The clock keeps running when you leave.</p>}
                       <p>{room.mode === "solo"
                         ? "Nine bots are seated. Build a squad of " + room.minRoster + "–" + room.maxRoster + " players."
                         : "Share the room link before the host opens the practice lot."}</p></>}
@@ -340,7 +351,7 @@ function App() {
                     </div>
                   ))}
                   <p className="edition">{room.edition} · {season ? "Simulation · OS means overseas" : "Fictional data"}</p>
-                  {season && <Guide date={room.asOf}/>}
+                  {season && <Guide date={room.asOf} fresh={room.variant === "fresh"}/>}
                 </aside>
               </div>
             )}

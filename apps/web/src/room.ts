@@ -41,6 +41,8 @@ export interface PlayerInfo {
   country?: string
   setCode?: string
   category?: string
+  priorTeams?: string[]
+  reserveSource?: string
   hand?: string | null
   bowling?: string | null
   iplMatches?: number | null
@@ -120,6 +122,7 @@ interface Round {
 
 interface Room extends Round {
   unit?: string
+  variant?: "fresh" | null
   privateRoom?: boolean
   joinCode?: string | null
   asOf?: string

@@ -15,6 +15,9 @@ class Rules:
     overseas_fee_cap: int | None = None
     accelerated_after: int | None = None
     accelerated_seconds: int = 0
+    bot_accelerated_nominations: int = 4
+    bot_recall_nominations: int = 2
+    spread_bot_purse: bool = False
 
 
 @dataclass(frozen=True)

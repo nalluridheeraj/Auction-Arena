@@ -1105,6 +1105,7 @@ class Rooms:
                 "roomId": str(room.id),
                 "status": room.state,
                 "edition": edition.label,
+                "variant": catalog.variant,
                 "mode": edition.mode,
                 "privateRoom": room.join_code is not None,
                 "joinCode": room.join_code if room.state == "LOBBY" else None,
