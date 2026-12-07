@@ -62,11 +62,15 @@ def check_research(connection):
           WHERE attrelid=to_regclass('editions') AND attname='season' AND NOT attisdropped)
     """)):
         return
-    licensed = approved_season()
-    digest = season_digest(licensed)
+    from .ipl_mini_release import PREFIX as MINI_PREFIX, approved_season as mini_season
+
+    approved = {}
+    for prefix, season in ((PREFIX, approved_season()), (MINI_PREFIX, mini_season())):
+        digest = season_digest(season)
+        approved[prefix + digest[:16]] = ("season-" + digest, season)
     rows = connection.execute(text("SELECT id, dataset_id, season FROM editions WHERE season IS NOT NULL"))
     if any(
-        row.id != PREFIX + digest[:16] or row.dataset_id != "season-" + digest or row.season != licensed
+        row.id not in approved or (row.dataset_id, row.season) != approved[row.id]
         for row in rows
     ):
-        raise ValueError("The hosted preview accepts only fictional data and the approved Cricsheet edition.")
+        raise ValueError("The hosted preview accepts only fictional data and exact approved edition snapshots.")

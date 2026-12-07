@@ -16,6 +16,7 @@ from alembic import command
 
 from .config import Settings
 from .cricsheet_fresh import check_research, install
+from .ipl_mini_release import install as install_mini
 
 MIGRATION_LOCK = 817309019
 
@@ -66,6 +67,7 @@ def migrate(settings):
                 command.upgrade(Config("alembic.ini"), "head")
                 with Session(engine) as db, db.begin():
                     install(db)
+                    install_mini(db)
             finally:
                 conn.rollback()
                 conn.execute(

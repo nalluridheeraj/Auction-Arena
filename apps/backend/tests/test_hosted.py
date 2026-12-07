@@ -12,6 +12,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from arena.cricsheet_fresh import install as install_cricsheet
+from arena.ipl_mini_release import approved_season as mini_season, install as install_mini
 from arena.hosted import check_research, read_settings
 from arena.identity import SESSION_COOKIE
 from arena.main import create_app
@@ -101,6 +102,38 @@ def test_cricsheet_auction_opens_with_real_players_and_empty_squads(settings):
         assert room["source"] == "cricsheet-2026"
         assert room["seats"][0]["remainingMinor"] == "12000"
         assert room["seats"][0]["squad"] == []
+
+
+def test_mini_snapshot_opens_with_retained_squads_and_purses(settings):
+    engine = create_engine(settings.database_url)
+    try:
+        with Session(engine) as db, db.begin():
+            edition = install_mini(db)
+        with engine.begin() as db:
+            check_research(db)
+    finally:
+        engine.dispose()
+    settings = replace(settings, origin=ORIGIN, local_login=False, guest_access=True)
+    with TestClient(create_app(settings), base_url=ORIGIN,
+                    backend_options={"loop_factory": asyncio.SelectorEventLoop}) as client:
+        assert client.post("/auth/guest", headers={"Origin": ORIGIN}).status_code == 200
+        session = client.get("/api/v1/session").json()
+        editions = client.get("/api/v1/editions").json()["editions"]
+        mini = next(row for row in editions if row["id"] == edition)
+        assert mini["poolSize"] == 282 and mini["overseasLimit"] == 8
+        assert sum(t["size"] for t in mini["teams"]) == 184
+        assert sum(int(t["purse"]) for t in mini["teams"]) == 29560
+        players = client.get(f"/api/v1/editions/{edition}/players").json()["players"]
+        assert len(players) == 282
+        created = client.post("/api/v1/rooms",
+            json={"editionId": edition, "teamCode": "MI", "private": True},
+            headers={"Origin": ORIGIN, "X-CSRF-Token": session["csrfToken"],
+                     "Idempotency-Key": str(uuid4())})
+        assert created.status_code == 201
+        room = client.get(f"/api/v1/rooms/{created.json()['roomId']}").json()["state"]
+        expected = next(t for t in mini_season()["teams"] if t["code"] == "MI")
+        assert room["seats"][0]["remainingMinor"] == "3025"
+        assert len(room["seats"][0]["squad"]) == len(expected["squad"])
 
 
 def test_guest_access_keeps_two_browser_sessions_separate(settings):
