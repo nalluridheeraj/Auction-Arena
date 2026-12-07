@@ -36,6 +36,14 @@ The full shortlist editions remain local pending clearance for the missing field
 
 For the complete Mini Auction, the missing prerequisite is written permission for the fields displayed by the app and its public API. BCCI lists `website@bcci.tv` for rights clearance. Request a no-fee scope covering the final shortlist, eligibility categories and set order, reserve prices, retained and traded names, applicable retention deductions, and the ten starting balances. Request plain-text use of the edition and franchise names, source attribution requirements, and any expiry or geographic limits. Keep original documents out of the public repository. [BCCI rights clearance](https://www.bcci.tv/copyright)
 
+### Independent cross-check of the Mini Auction
+
+- The local edition matches all 282 player names after punctuation and case normalization, reserve prices, and set codes in each of two editorial tables. Both tables follow the same official set sequence. These checks verify the values and do not establish an independently sourced or openly licensed shortlist. [Times of India](https://timesofindia.indiatimes.com/sports/cricket/ipl/top-stories/ipl-2027-auction-complete-list-of-players-set-wise-breakdown-and-base-prices/amp_articleshow/136425711.cms) · [Wisden](https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-shortlisted-players-full-list-auction)
+- All ten revised purses, retained counts, and overseas counts match the local edition in CricArcade's comparison table. CricArcade credits the IPL for its purse values. [CricArcade](https://cricarcade.com/articles/ipl-2027-retention-list)
+- Editorial retained-player lists need franchise checks. One list puts Daksh Kamra in both KKR's kept and released groups. KKR's own announcement confirms that Saurabh Dubey was retained. [Wisden retentions](https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-retention-list-full-list-retained-released) · [KKR announcement](https://www.kkr.in/news/kolkata-knight-riders-announce-retained-players-ahead-of-tata-ipl-2027-auction)
+
+The full 282-player pool and its reserve prices still need a documented publication basis. These comparisons are verification records, with no copied roster or player-price tables in the public repository.
+
 ## Ingest, verify, and publish
 
 1. Log origin, owner, format, permissions and attribution obligations per source and intended use. Obtain approval for ingestion, storage, derived statistics and public display. The ₹0 preview requires permission or a license with no fee for the intended use. Retain raw bytes only where permitted, in a restricted immutable archive, and record retrieval timestamp, effective date, checksum and version even for manual reviews.
