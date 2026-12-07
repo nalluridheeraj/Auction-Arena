@@ -204,8 +204,8 @@ function App() {
               {[...seasons].sort((a, b) => Number(a.variant === "fresh") - Number(b.variant === "fresh")).map(e =>
                 <button className="secondary" key={e.id} aria-pressed={selectedSeason?.id === e.id}
                   onClick={() => setSeasonChoice(e.id)}>
-                  <strong>{e.variant === "fresh" ? "IPL Auction" : "IPL 2027 Mini Auction"}</strong>
-                  <span>{e.variant === "fresh" ? "Mega auction · ₹120 cr each" : "Real retentions and purses"}</span>
+                  <strong>{e.source === "cricsheet-2026" ? e.label : e.variant === "fresh" ? "IPL Auction" : "IPL 2027 Mini Auction"}</strong>
+                  <span>{e.source === "cricsheet-2026" ? "202 real players · Simulated base prices" : e.variant === "fresh" ? "Mega auction · ₹120 cr each" : "Real retentions and purses"}</span>
                 </button>)}
             </nav>}
             {selectedSeason && <SeasonPicker key={selectedSeason.id} edition={selectedSeason} busy={busy} choose={create}/>}
@@ -294,9 +294,14 @@ function App() {
                           {lot.closed ? "Closed" : remaining + "s"}
                         </span>
                       </div>
-                      {season && <p className="edition">{lot.country} · {lot.overseas ? "Overseas" : "Indian"} · Set {lot.setCode} · Base {money(lot.reserveMinor)}</p>}
+                      {season && <p className="edition">{[
+                        lot.country,
+                        room.source === "cricsheet-2026" ? lot.category : lot.overseas ? "Overseas" : "Indian",
+                        lot.setCode ? "Set " + lot.setCode : undefined,
+                        (room.source === "cricsheet-2026" ? "Simulated base price " : "Base ") + money(lot.reserveMinor),
+                      ].filter(Boolean).join(" · ")}</p>}
                       <dl className="price-grid">
-                        <div><dt>{lot.leaderMinor ? "Leading bid" : "Reserve"}</dt>
+                        <div><dt>{lot.leaderMinor ? "Leading bid" : room.source === "cricsheet-2026" ? "Simulated reserve" : "Reserve"}</dt>
                           <dd>{money(lot.leaderMinor ?? lot.reserveMinor)}</dd></div>
                         <div><dt>{lot.closed ? "Winner" : "Leader"}</dt><dd className="franchise-code" data-franchise={leader?.franchise ? leader.name : undefined}>{leader?.name ?? "—"}</dd></div>
                       </dl>
@@ -365,7 +370,7 @@ function App() {
                     </div>
                   ))}
                   <p className="edition">{room.edition} · {season ? "Simulation · OS means overseas" : "Fictional data"}</p>
-                  {season && <Guide date={room.asOf} fresh={room.variant === "fresh"}/>}
+                  {season && <Guide date={room.asOf} fresh={room.variant === "fresh"} cricsheet={room.source === "cricsheet-2026"}/>}
                 </aside>
               </div>
             )}

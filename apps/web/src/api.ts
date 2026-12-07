@@ -15,6 +15,7 @@ export interface Edition {
   poolSize?: number
   scored?: boolean
   variant?: "fresh" | null
+  source?: "cricsheet-2026" | null
   classifiedRetained?: number
   asOf?: string
   overseasLimit?: number

@@ -9,7 +9,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
+from arena.cricsheet_fresh import install as install_cricsheet
 from arena.hosted import check_research, read_settings
 from arena.identity import SESSION_COOKIE
 from arena.main import create_app
@@ -44,6 +46,10 @@ def test_render_settings_require_github_and_verified_database_tls(monkeypatch):
 def test_migration_preflight_preserves_ipl_publication_gate(settings):
     engine = create_engine(settings.database_url)
     try:
+        with Session(engine) as db, db.begin():
+            edition = install_cricsheet(db)
+        with Session(engine) as db, db.begin():
+            assert install_cricsheet(db) == edition
         with engine.begin() as db:
             check_research(db)
             db.execute(
@@ -55,6 +61,46 @@ def test_migration_preflight_preserves_ipl_publication_gate(settings):
                 check_research(db)
     finally:
         engine.dispose()
+
+
+def test_cricsheet_auction_opens_with_real_players_and_empty_squads(settings):
+    engine = create_engine(settings.database_url)
+    try:
+        with Session(engine) as db, db.begin():
+            edition = install_cricsheet(db)
+    finally:
+        engine.dispose()
+    settings = replace(settings, origin=ORIGIN, local_login=False, guest_access=True)
+    with TestClient(
+        create_app(settings),
+        base_url=ORIGIN,
+        backend_options={"loop_factory": asyncio.SelectorEventLoop},
+    ) as client:
+        assert client.post("/auth/guest", headers={"Origin": ORIGIN}).status_code == 200
+        session = client.get("/api/v1/session").json()
+        editions = client.get("/api/v1/editions").json()["editions"]
+        fresh = next(row for row in editions if row["id"] == edition)
+        assert fresh["poolSize"] == 202 and fresh["source"] == "cricsheet-2026"
+        assert fresh["overseasLimit"] == 8
+        assert len(fresh["teams"]) == 10
+        assert all(row["size"] == 0 and row["purse"] == "12000" for row in fresh["teams"])
+        players = client.get(f"/api/v1/editions/{edition}/players").json()["players"]
+        assert len(players) == 202
+        assert all(row["reserveSource"].startswith("Simulated base price") for row in players)
+        created = client.post(
+            "/api/v1/rooms",
+            json={"editionId": edition, "teamCode": "MI", "private": True},
+            headers={
+                "Origin": ORIGIN,
+                "X-CSRF-Token": session["csrfToken"],
+                "Idempotency-Key": str(uuid4()),
+            },
+        )
+        assert created.status_code == 201
+        room = client.get(f"/api/v1/rooms/{created.json()['roomId']}").json()["state"]
+        assert room["source"] == "cricsheet-2026"
+        assert room["seats"][0]["remainingMinor"] == "12000"
+        assert room["seats"][0]["squad"] == []
 
 
 def test_guest_access_keeps_two_browser_sessions_separate(settings):

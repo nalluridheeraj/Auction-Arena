@@ -8,7 +8,20 @@ export function rupees(value: string) {
   return lakh >= 100 ? "₹" + (lakh / 100).toLocaleString("en-IN") + " cr" : "₹" + lakh + " L"
 }
 
-export function Guide({ date, fresh = false }: { date?: string; fresh?: boolean }) {
+export function Guide({ date, fresh = false, cricsheet = false }: { date?: string; fresh?: boolean; cricsheet?: boolean }) {
+  if (cricsheet) return <details className="guide">
+    <summary>Fresh-squad rules and data</summary>
+    <p>Each franchise starts with ₹120 crore and zero players. Build an 18–25 player squad with up to eight overseas slots.
+      The auction has no retentions or right to match.</p>
+    <p>The pool consists of 202 players named in the match squads for 74 IPL 2026 matches. Prices, lot order and clocks are simulation settings.
+      Roles reflect observed match activity. Eligibility uses national-team and Indian domestic match records.
+      Players with unverified eligibility use an overseas slot.</p>
+    <p>Overall stats use the covered T20 archive through {date}, and recent form uses up to 50 covered matches.
+      AuctionArena compiled and calculated the statistics from
+      {" "}<a href="https://cricsheet.org/matches/">Cricsheet match data</a> and the
+      {" "}<a href="https://cricsheet.org/register/">Cricsheet Register</a> under
+      {" "}<a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution 1.0</a>.</p>
+  </details>
   if (fresh) return <details className="guide">
     <summary>Fresh auction rules and sources</summary>
     <p>Ten teams start with ₹120 cr and zero players. Build an 18–25 player squad with up to eight overseas players.
@@ -62,13 +75,14 @@ export function SeasonPicker({ edition, busy, choose }: {
   const teams = edition.teams ?? []
   const [code, setCode] = useState(teams[0]?.code)
   const team = teams.find(t => t.code === code)
+  const cricsheet = edition.source === "cricsheet-2026"
   if (!team) return null
   return <section className="panel season">
     <div className="season-heading">
       <SeasonHero label={edition.label} date={edition.asOf} fresh={edition.variant === "fresh"}/>
       <dl className="season-totals">
         <div><dt>Franchises</dt><dd>{teams.length}</dd></div>
-        <div><dt>Shortlisted</dt><dd>{edition.poolSize}</dd></div>
+        <div><dt>{cricsheet ? "Players" : "Shortlisted"}</dt><dd>{edition.poolSize}</dd></div>
         <div><dt>Open spots</dt><dd>{teams.reduce((n, t) => n + edition.maxRoster - t.size, 0)}</dd></div>
       </dl>
     </div>
@@ -89,10 +103,12 @@ export function SeasonPicker({ edition, busy, choose }: {
         <button className="secondary" disabled={busy} onClick={() => choose(edition.id, team.code, "public")}>Create public room</button>
       </div>
     </div>
-    <p className="edition">{edition.variant === "fresh" ? "Every franchise starts from scratch. All players are available to scout below." :
+    <p className="edition">{cricsheet ? <>IPL 2026 match data from <a href="https://cricsheet.org/matches/">Cricsheet</a>
+      {" "}(<a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution 1.0</a>) · Empty squads · Simulated base prices</> :
+      edition.variant === "fresh" ? "Every franchise starts from scratch. All players are available to scout below." :
       "Review the retained squads before starting. Nine bots manage the other franchises."}</p>
     <Shortlist key={edition.id} edition={edition}/>
-    <Guide date={edition.asOf} fresh={edition.variant === "fresh"}/>
+    <Guide date={edition.asOf} fresh={edition.variant === "fresh"} cricsheet={cricsheet}/>
   </section>
 }
 
@@ -126,7 +142,7 @@ function Shortlist({ edition }: { edition: Edition }) {
   return <details className="guide shortlist" onToggle={event => {
     if (event.currentTarget.open && !players.length && !loading) void load()
   }}>
-    <summary>Scout the auction shortlist</summary>
+    <summary>{edition.source === "cricsheet-2026" ? "Scout all 202 players" : "Scout the auction shortlist"}</summary>
     {loading && <p role="status">Loading shortlist…</p>}
     {error && <p role="alert">{error} <button className="secondary compact" onClick={() => void load()}>Retry</button></p>}
     {players.length > 0 && <>
@@ -134,8 +150,8 @@ function Shortlist({ edition }: { edition: Edition }) {
       <p>{shown.length} of {players.length} players</p>
       <div className="shortlist-results">{shown.slice(0, limit).map(p => <details key={p.position} className="member">
         <summary><strong>{p.name}</strong><span>{rupees(p.reserveMinor)}</span></summary>
-        <p>{p.role} · {p.country} · Set {p.setCode}</p>
-        {p.priorTeams?.length ? <p>2026 squads · {p.priorTeams.join(", ")}</p> : null}
+        <p>{[p.role, p.country, p.setCode ? "Set " + p.setCode : p.category].filter(Boolean).join(" · ")}</p>
+        {p.priorTeams?.length ? <p>{edition.source === "cricsheet-2026" ? "2026 match squads" : "2026 squads"} · {p.priorTeams.join(", ")}</p> : null}
         {p.reserveSource && <p>Base price source · {p.reserveSource}</p>}
         <Recent form={p.form}/>
       </details>)}

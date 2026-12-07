@@ -123,6 +123,7 @@ interface Round {
 interface Room extends Round {
   unit?: string
   variant?: "fresh" | null
+  source?: "cricsheet-2026" | null
   privateRoom?: boolean
   publicRoom?: boolean
   joinCode?: string | null

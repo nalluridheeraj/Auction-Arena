@@ -1162,6 +1162,7 @@ class Rooms:
                 "status": room.state,
                 "edition": edition.label,
                 "variant": catalog.variant,
+                "source": catalog.source,
                 "mode": edition.mode,
                 "privateRoom": room.join_code is not None,
                 "publicRoom": room.is_public,

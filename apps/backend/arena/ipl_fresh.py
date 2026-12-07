@@ -86,17 +86,20 @@ def build_season(data):
     }
 
 
-def install(db, data):
-    season = build_season(data)
-    digest = hashlib.sha256(json.dumps(season, sort_keys=True).encode()).hexdigest()
-    edition_id = "ipl-fresh-" + digest[:16]
+def season_digest(season):
+    return hashlib.sha256(json.dumps(season, sort_keys=True).encode()).hexdigest()
+
+
+def install_season(db, season, *, prefix, label, ruleset):
+    digest = season_digest(season)
+    edition_id = prefix + digest[:16]
     db.execute(text("SELECT pg_advisory_xact_lock(817309016)"))
     if db.get(Edition, edition_id) is None:
         first = season["players"][0]
         db.add(
             Edition(
                 id=edition_id,
-                label=LABEL,
+                label=label,
                 athlete=first["name"],
                 role=first["role"],
                 budget=BUDGET,
@@ -105,7 +108,7 @@ def install(db, data):
                 duration_seconds=12,
                 capacity=len(TEAMS),
                 mode="solo",
-                ruleset_id=RULESET,
+                ruleset_id=ruleset,
                 dataset_id="season-" + digest,
                 min_roster=18,
                 max_roster=25,
@@ -114,6 +117,12 @@ def install(db, data):
             )
         )
     return edition_id
+
+
+def install(db, data):
+    return install_season(
+        db, build_season(data), prefix="ipl-fresh-", label=LABEL, ruleset=RULESET
+    )
 
 
 if __name__ == "__main__":

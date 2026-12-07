@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import Settings
+from .cricsheet_fresh import check_research
 from .errors import ArenaError
 from .identity import SESSION_COOKIE, STATE_COOKIE, Identity, csrf_token
 from .realtime import Delivery, RoomConnection
@@ -105,15 +106,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         if urlsplit(settings.origin).hostname not in {"127.0.0.1", "localhost"}:
-            async with sessions() as db:
-                if await db.scalar(
-                    text(
-                        "SELECT EXISTS (SELECT 1 FROM editions WHERE season IS NOT NULL)"
-                    )
-                ):
-                    raise RuntimeError(
-                        "Keep research imports in a separate local database."
-                    )
+            async with engine.connect() as connection:
+                await connection.run_sync(check_research)
         worker = asyncio.create_task(delivery.run_timers(rooms))
         try:
             yield

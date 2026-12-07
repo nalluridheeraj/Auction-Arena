@@ -17,6 +17,7 @@ class Catalog:
     as_of: str | None = None
     scoring: dict | None = None
     variant: str | None = None
+    source: str | None = None
 
     def retained(self, code: str | None) -> list[dict]:
         return self.teams[code]["squad"] if code else []
@@ -27,6 +28,7 @@ class Catalog:
         return {
             "unit": self.unit,
             "variant": self.variant,
+            "source": self.source,
             "asOf": self.as_of,
             "scored": self.scoring is not None,
             "classifiedRetained": sum(
@@ -82,6 +84,7 @@ async def get_catalog(db: AsyncSession, edition: Edition) -> Catalog:
             season["asOf"],
             season.get("scoring"),
             season.get("variant"),
+            season.get("source"),
         )
     athletes = (
         await db.scalars(

@@ -9,11 +9,13 @@ from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
 from alembic import command
 
 from .config import Settings
+from .cricsheet_fresh import check_research, install
 
 MIGRATION_LOCK = 817309019
 
@@ -51,21 +53,6 @@ def read_settings():
     return settings
 
 
-def check_research(connection):
-    has_season = connection.scalar(
-        text("""
-        SELECT EXISTS (SELECT 1 FROM pg_attribute
-          WHERE attrelid=to_regclass('editions') AND attname='season' AND NOT attisdropped)
-    """)
-    )
-    if has_season and connection.scalar(
-        text("SELECT EXISTS (SELECT 1 FROM editions WHERE season IS NOT NULL)")
-    ):
-        raise ValueError(
-            "The hosted preview must use a separate database with fictional data."
-        )
-
-
 def migrate(settings):
     engine = create_engine(
         settings.database_url, poolclass=NullPool, connect_args={"connect_timeout": 10}
@@ -77,6 +64,8 @@ def migrate(settings):
                 check_research(conn)
                 conn.commit()
                 command.upgrade(Config("alembic.ini"), "head")
+                with Session(engine) as db, db.begin():
+                    install(db)
             finally:
                 conn.rollback()
                 conn.execute(

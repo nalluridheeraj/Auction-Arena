@@ -32,7 +32,7 @@ For recent form, use up to 50 covered men's T20 matches per player across domest
 
 Audited Cricsheet IPL JSON ZIP SHA-256: `46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495`.
 
-Both IPL editions remain local pending clearance for the missing fields. The hosted guest preview uses fictional data. A fresh-squad edition drawn only from match appearances would have a different player pool and would need its own label and explicit approval.
+The full shortlist editions remain local pending clearance for the missing fields. The owner approved a separate **₹120 crore Fresh-Squad Auction** for guest hosting. Its pool uses the 202 Cricsheet match-squad identities and its reserve prices are explicitly simulated. AuctionArena aggregates the covered T20 statistics, derives scouting roles and infers slot status from national-team or Indian domestic match records. Unknown eligibility uses an overseas slot. The hosted startup guard accepts only the edition whose ID, dataset digest and complete contents match the bundled Cricsheet manifest.
 
 ## Ingest, verify, and publish
 

@@ -62,6 +62,14 @@ Use the direct Neon connection string with the `postgresql+psycopg://` scheme an
 
 For the external smoke test, open the preview in two independent browser sessions. In cohort mode, use distinct allowlisted accounts. In guest mode, each browser receives its own session automatically. Create a **Practice room**, share its room link, join it on the second device, place a bid, and reload the second device to confirm the same room state. The hosted test uses fictional players. IPL imports stay local until publication clearance.
 
+### Cricsheet fresh-squad auction
+
+The public guest preview includes the **₹120 crore Fresh-Squad Auction**. Each of the ten franchises starts with zero players and can build an 18–25 player roster with up to eight overseas slots. Play solo, host a public room, or share a private room code.
+
+The 202-player pool consists of the distinct Cricsheet identities recorded in the match squads for 74 IPL 2026 matches. AuctionArena derives overall and recent T20 statistics, scouting roles, and match-based eligibility. Unverified eligibility uses an overseas slot. Base prices and bidding clocks are simulation settings. The pool reflects match appearances. The full official shortlist and the 2027 Mini Auction remain local research editions.
+
+Data from [Cricsheet match archives](https://cricsheet.org/matches/) and the [Cricsheet Register](https://cricsheet.org/register/), licensed under [Open Data Commons Attribution 1.0](https://opendatacommons.org/licenses/by/1-0/). AuctionArena filters and transforms the original records. From `apps/backend`, regenerate the published bundle with `python -m scripts.build_cricsheet_fresh IPL_JSON_ZIP MALE_JSON_ZIP NAMES_CSV arena/cricsheet_fresh.json.gz` using the source snapshots identified by the manifest's hashes.
+
 ### Hosted preview gate
 
 The GitHub OAuth adapter uses a fixed configured origin, S256 PKCE, one-time state, and an allowlist of GitHub numeric user IDs. Every hosted preview requires an HTTPS origin and a TLS-verified PostgreSQL URL. Cohort mode uses `ARENA_GITHUB_CLIENT_ID`, `ARENA_GITHUB_CLIENT_SECRET`, and a comma-separated `ARENA_GITHUB_IDS` allowlist. Set `ARENA_GUEST_ACCESS=1` to open the fictional preview without an account sign-in. Guest mode disables the local and GitHub sign-in routes and issues browser-scoped sessions. Session cookies and room membership still protect bids, and private invitations still require the room code or invite link. Register the callback at the configured origin plus `/auth/callback`, use `/health` for liveness, and run migrations from a trusted operator session. Validate the provider quotas, live OAuth loop, and same-origin WSS before hosting. The localhost-only practice sign-in is opt-in. [₹0 hosting plan](docs/SCALABILITY.md#accounts-and-cost-controls)
