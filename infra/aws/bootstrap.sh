@@ -58,11 +58,16 @@ docker run -d --name postgres --network arena --restart unless-stopped \
   -v /opt/auctionarena/tls:/tls:ro postgres:18-bookworm \
   -c ssl=on -c ssl_cert_file=/tls/server.crt -c ssl_key_file=/tls/server.key \
   -c hba_file=/tls/pg_hba.conf -c shared_buffers=32MB -c max_connections=30
+# The image's temporary initializer listens only on a Unix socket. Wait for
+# the final server to authenticate the same TLS connection the app will use.
+database_ready() {
+  docker exec postgres sh -ec 'PGPASSWORD="$POSTGRES_PASSWORD" PGCONNECT_TIMEOUT=3 PGSSLMODE=verify-full PGSSLROOTCERT=/tls/server.crt psql -wqAt -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT 1"' >/dev/null
+}
 for attempt in $(seq 1 60); do
-  if docker exec postgres pg_isready -U arena -d arena; then break; fi
+  if database_ready; then break; fi
   sleep 2
 done
-docker exec postgres pg_isready -U arena -d arena
+database_ready
 docker run -d --name arena-app --network arena --restart unless-stopped \
   --memory 384m --log-opt max-size=5m --log-opt max-file=2 \
   --env-file app.env -p 127.0.0.1:10000:10000 \
@@ -86,3 +91,4 @@ docker run -d --name arena-proxy --network arena --restart unless-stopped \
   -v /opt/auctionarena/Caddyfile:/etc/caddy/Caddyfile:ro \
   -v arena-caddy:/data -v arena-caddy-config:/config caddy:2-alpine
 echo "AUCTIONARENA_DEPLOYED=https://$ARENA_HOST"
+
