@@ -85,6 +85,7 @@ function App() {
   function navigate(id: string | null) {
     const url = new URL(location.href)
     url.hash = ""
+    url.searchParams.delete("invite")
     if (id) url.searchParams.set("room", id)
     else url.searchParams.delete("room")
     history.pushState(null, "", url)
@@ -389,4 +390,3 @@ function App() {
 }
 
 createRoot(document.getElementById("root")!).render(<App />)
-
