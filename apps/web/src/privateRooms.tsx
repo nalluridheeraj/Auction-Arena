@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { api, ApiError, mutation, type InviteLookup, type SoloRoom } from "./api"
 import type { Seat } from "./room"
 import { rupees } from "./season"
@@ -7,11 +7,18 @@ import "./privateRooms.css"
 export function PrivateJoinPanel({ csrf, openRoom }: {
   csrf: string; openRoom: (id: string) => void
 }) {
-  const [code, setCode] = useState("")
+  const [code, setCode] = useState(() => {
+    const invite = new URLSearchParams(location.search).get("invite")?.toUpperCase() ?? ""
+    return /^[2-9A-HJ-KM-NP-Z]{8}$/.test(invite) ? invite : ""
+  })
   const [preview, setPreview] = useState<Extract<InviteLookup, { teams: unknown }> | null>(null)
   const [team, setTeam] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const joinPanel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (location.hash === "#join-private") joinPanel.current?.scrollIntoView()
+  }, [])
 
   async function lookup() {
     const response = await api<InviteLookup>("/api/v1/private-rooms/lookup", mutation(csrf, {code}))
@@ -45,10 +52,10 @@ export function PrivateJoinPanel({ csrf, openRoom }: {
     }
   }
 
-  return <section className="panel private-join" id="join-private">
+  return <section className="panel private-join" id="join-private" ref={joinPanel}>
     <div>
       <h2>Join a private IPL auction</h2>
-      <p>Enter the code from your host to claim a franchise.</p>
+      <p>Use the room code from your host to find the auction and claim a franchise.</p>
     </div>
     <form onSubmit={event => { event.preventDefault(); void submit() }}>
       <label htmlFor="invite-code">Room code</label>
@@ -101,7 +108,7 @@ export function InviteLobby({ code, seats, own, host, publicRoom = false }: {
   const [copied, setCopied] = useState("")
   return <div className="invite-lobby">
     <h2>{publicRoom ? "Public IPL lobby" : "Private IPL lobby"}</h2>
-    <p>{host ? (publicRoom ? "Signed-in players can find this lobby. Start when everyone is ready." : "Share the code, then start when your friends are ready.") : "The host starts when everyone is ready."}
+    <p>{host ? (publicRoom ? "Guests can find this room in Public IPL auctions. Start when everyone is ready." : "Share the invite link or room code, then start when your friends are ready.") : "The host starts when everyone is ready."}
       {" "}Bots manage the franchises still open at the start.</p>
     {code && <div className="share-code">
       <div><span>Room code</span><strong>{code}</strong></div>
@@ -109,6 +116,13 @@ export function InviteLobby({ code, seats, own, host, publicRoom = false }: {
         navigator.clipboard.writeText(code).then(() => setCopied("Code copied."))
           .catch(() => setCopied("Select the room code to copy it manually."))
       }}>Copy code</button>
+      <button className="secondary compact" type="button" onClick={() => {
+        const invite = new URL(location.pathname, location.origin)
+        invite.searchParams.set("invite", code)
+        invite.hash = "join-private"
+        navigator.clipboard.writeText(invite.href).then(() => setCopied("Invite link copied."))
+          .catch(() => setCopied(invite.href))
+      }}>Copy invite link</button>
     </div>}
     {copied && <p role="status">{copied}</p>}
     <ul className="lobby-managers" aria-label="Franchise managers">
