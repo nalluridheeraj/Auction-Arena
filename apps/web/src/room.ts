@@ -1,16 +1,87 @@
 import { useEffect, useRef } from "react"
 import { create } from "zustand"
 
+export interface Form {
+  sample_match_count: number
+  sample_first_match: string
+  sample_last_match: string
+  batting_runs: number
+  batting_average: number | null
+  batting_strike_rate: number | null
+  wickets: number
+  bowling_economy: number | null
+  fours: number
+  sixes: number
+  credited_catches: number
+  credited_stumpings: number
+}
+
+export interface Overall {
+  matchCount: number
+  firstMatch: string
+  lastMatch: string
+  battingInnings: number
+  runs: number
+  ballsFaced: number
+  dismissals: number
+  bowlingInnings: number
+  ballsBowled: number
+  runsConceded: number
+  wickets: number
+}
+
+export interface PlayerInfo {
+  roleGroup?: "BAT" | "BOWL" | "AR" | null
+  keeper?: boolean
+  playingRole?: string | null
+  bowlingType?: "Pace" | "Spin" | null
+  profileSource?: string | null
+  overall?: Overall | null
+  overseas?: boolean
+  country?: string
+  setCode?: string
+  category?: string
+  priorTeams?: string[]
+  reserveSource?: string
+  hand?: string | null
+  bowling?: string | null
+  iplMatches?: number | null
+  form?: Form | null
+}
+
+export interface Candidate extends PlayerInfo {
+  position: number
+  name: string
+  role: string
+  reserveMinor: string
+}
+
+export interface Acquisition extends PlayerInfo {
+  retained?: boolean
+  feeMinor?: string
+  feeExcessMinor?: string
+  position: number
+  name: string
+  role: string
+  priceMinor: string
+}
+
 export interface Seat {
+  franchise?: string
+  manager?: string | null
   seat: number
   name: string
   remainingMinor: string
+  bot?: boolean
+  squad?: Acquisition[]
 }
 
-interface Lot {
+interface Lot extends PlayerInfo {
   id: string
   athlete: string
   role: string
+  position: number
+  rating: number
   reserveMinor: string
   nextBidMinor: string
   leaderSeat: number | null
@@ -19,10 +90,55 @@ interface Lot {
   closed: boolean
 }
 
-interface Room {
+export interface TeamStrength {
+  seat: number
+  code: string
+  franchise: string
+  strength: number
+  batting: number
+  bowling: number
+  depth: number
+  eligible: boolean
+  keeper: boolean
+  squadSize: number
+  covered: number
+  squadCovered: number
+  xi: { name: string; slot: "BAT" | "BOWL"; overseas: boolean; keeper: boolean }[]
+}
+
+export interface AuctionResults {
+  method: string
+  teams: TeamStrength[]
+  winners: number[]
+}
+
+interface Round {
+  results?: AuctionResults
+  nominatedSeats?: number[]
+  stage?: "opening" | "accelerated" | "recall"
+  pendingRound?: "accelerated" | "recall" | null
+  candidates?: Candidate[]
+}
+
+interface Room extends Round {
+  unit?: string
+  variant?: "fresh" | null
+  source?: "cricsheet-2026" | null
+  privateRoom?: boolean
+  publicRoom?: boolean
+  joinCode?: string | null
+  asOf?: string
+  overseasLimit?: number
   roomId: string
   status: "LOBBY" | "ACTIVE" | "COMPLETE"
   edition: string
+  mode: "solo" | "multiplayer"
+  lotCount: number
+  minRoster: number
+  maxRoster: number
+  roleLimit: number
+  minReserveMinor: string
+  nextLotAt: string | null
   yourSeat: number
   isHost: boolean
   seats: Seat[]
@@ -38,9 +154,14 @@ interface Bid {
 
 type AuctionEvent =
   | { eventType: "member.joined"; data: Seat }
-  | { eventType: "room.started"; data: { lot: Lot } }
-  | { eventType: "bid.accepted"; data: { leaderSeat: number; amountMinor: string; nextBidMinor: string } }
-  | { eventType: "lot.closed"; data: { winnerSeat?: number; remainingMinor?: string } }
+  | { eventType: "room.started" | "lot.opened"; data: Round & { lot: Lot; lotCount?: number } }
+  | { eventType: "round.nominated"; data: { seat: number } }
+  | { eventType: "round.changed"; data: Round & Pick<Room, "status" | "lotCount"> }
+  | { eventType: "bid.accepted"; data: { deadlineAt?: string; leaderSeat: number; amountMinor: string; nextBidMinor: string } }
+  | { eventType: "lot.closed"; data: Round & {
+    winnerSeat?: number; remainingMinor?: string; roomComplete?: boolean;
+    nextLotAt?: string | null; acquisition?: Acquisition
+  } }
 
 type RoomEvent = { type: "room.event"; seq: string } & AuctionEvent
 
@@ -71,29 +192,48 @@ export const useRoomState = create<RoomState>(() => initial)
 function applyEvent(room: Room, event: RoomEvent): Room {
   switch (event.eventType) {
     case "member.joined":
-      return { ...room, seats: [...room.seats, event.data] }
+      return { ...room, seats: room.seats.some(seat => seat.seat === event.data.seat)
+        ? room.seats.map(seat => seat.seat === event.data.seat ? event.data : seat)
+        : [...room.seats, event.data] }
     case "room.started":
-      return { ...room, status: "ACTIVE", lot: event.data.lot }
+    case "lot.opened":
+      return { ...room, ...event.data, status: "ACTIVE", joinCode: null, nextLotAt: null }
+    case "round.nominated":
+      return { ...room, nominatedSeats: [...new Set([...(room.nominatedSeats ?? []), event.data.seat])] }
+    case "round.changed":
+      return { ...room, ...event.data, nextLotAt: null }
     case "bid.accepted":
       return room.lot ? { ...room, lot: {
         ...room.lot, leaderSeat: event.data.leaderSeat, leaderMinor: event.data.amountMinor,
-        nextBidMinor: event.data.nextBidMinor,
+        nextBidMinor: event.data.nextBidMinor, deadlineAt: event.data.deadlineAt ?? room.lot.deadlineAt,
       } } : room
     case "lot.closed":
       return {
-        ...room, status: "COMPLETE", lot: room.lot ? { ...room.lot, closed: true } : null,
-        seats: room.seats.map(seat => seat.seat === event.data.winnerSeat && event.data.remainingMinor
-          ? { ...seat, remainingMinor: event.data.remainingMinor } : seat),
+        ...room, stage: event.data.stage, pendingRound: event.data.pendingRound, candidates: event.data.candidates,
+        results: event.data.results ?? room.results, nominatedSeats: event.data.nominatedSeats,
+        status: event.data.roomComplete === false ? "ACTIVE" : "COMPLETE",
+        lot: room.lot ? { ...room.lot, closed: true } : null,
+        nextLotAt: event.data.nextLotAt ?? null,
+        seats: room.seats.map(seat => {
+          const { acquisition, remainingMinor, winnerSeat } = event.data
+          if (seat.seat !== winnerSeat || remainingMinor === undefined) return seat
+          return { ...seat, remainingMinor, squad: acquisition
+            ? [...(seat.squad ?? []), acquisition] : seat.squad }
+        }),
       }
   }
 }
 
 const bidErrors: Record<string, string> = {
+  OVERSEAS_LIMIT: "Your overseas places are full.",
+  INVALID_INCREMENT: "The next allowed bid has changed.",
   BID_TOO_LOW: "Another bid changed the price.",
   ALREADY_LEADING: "Your bid already leads.",
   BID_CLOSED: "This lot has closed.",
   LOT_MISMATCH: "This lot is no longer active.",
-  INSUFFICIENT_BUDGET: "This bid exceeds your remaining purse.",
+  INSUFFICIENT_BUDGET: "Your available purse must also cover your required remaining spots.",
+  ROSTER_LIMIT: "Your squad is full.",
+  ROLE_LIMIT: "You’ve filled this role’s quota.",
   RATE_LIMITED: "Please wait a moment before bidding again.",
 }
 
@@ -153,7 +293,10 @@ export function useAuctionRoom(roomId: string | null, active: boolean) {
             if (BigInt(message.seq) <= BigInt(state.seq)) return
             const waitingFor = state.waitingFor && BigInt(message.seq) < BigInt(state.waitingFor)
               ? state.waitingFor : null
-            useRoomState.setState({ room: applyEvent(state.room, message), seq: message.seq, waitingFor })
+            useRoomState.setState({
+              room: applyEvent(state.room, message), seq: message.seq, waitingFor,
+              feedback: message.eventType === "member.joined" ? state.feedback : "",
+            })
             break
           }
           case "command.result":

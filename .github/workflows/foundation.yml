@@ -61,7 +61,7 @@ jobs:
         run: |
           docker compose up --build --wait --wait-timeout 60
           curl --fail --retry 5 --retry-all-errors --retry-delay 1 http://localhost:8000/ready
-          curl --fail --silent http://localhost:8000/ | grep --quiet '<title>AuctionArena</title>'
+          curl --fail --silent http://localhost:8000/ | grep --quiet '<title>Build Your Team</title>'
       - name: Show container logs on failure
         if: failure()
         working-directory: .
@@ -70,3 +70,4 @@ jobs:
         if: always()
         working-directory: .
         run: docker compose down
+

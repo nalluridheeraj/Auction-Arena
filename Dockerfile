@@ -15,6 +15,7 @@ COPY apps/backend/alembic.ini ./
 COPY apps/backend/alembic ./alembic
 COPY apps/backend/arena ./arena
 COPY --from=web /arena/apps/web/dist /arena/apps/web/dist
+RUN chmod -R a+rX /arena/apps
 USER arena
 EXPOSE 8000
 CMD ["uvicorn", "arena.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--ws-max-size", "8192", "--no-access-log"]

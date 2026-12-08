@@ -1,6 +1,6 @@
 # Data sources and verification
 
-Source review **December 5, 2026** · IPL 2027 season · [Launch decisions](ROADMAP.md#phase-0-approval)
+Source review **December 6, 2026** · IPL 2027 season · [Launch decisions](ROADMAP.md#phase-0-approval)
 
 ## Source register
 
@@ -13,7 +13,38 @@ Source review **December 5, 2026** · IPL 2027 season · [Launch decisions](ROAD
 | Match statistics and identity match | Cricsheet match data and Register are candidates. The publisher documents ODC Attribution for JSON/YAML/CSV match data and CC BY 4.0 for XML. Check each actual archive and the Register separately. Cross-check derived values against official scorecards using compatible definitions and coverage. [Match data](https://cricsheet.org/matches/) · [Licensing announcement](https://cricsheet.org/article/licensing-and-venues-registry/) · [Register](https://cricsheet.org/register/) |
 | Branding, artwork, photographs | Obtain separate rights for game use or use original text-first assets. Confirm governing terms before integrating official site material or a third-party feed. [IPL terms](https://www.iplt20.com/terms-and-conditions) |
 
-One discrepancy already needs review. The November 18 retention advisory gives MI a remaining purse of ₹32.60 crore, while the November 25 register and current auction overview show ₹32.25 crore. Reconcile the effective version against an approved official baseline before publishing the starting purse and its supporting calculation. Keep both source versions in provenance. [Retention advisory](https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced) · [Auction register](https://www.iplt20.com/news/article/1-220-players-feature-on-auction-register-for-tata-ipl-2027-player-auction) · [Auction overview](https://www.iplt20.com/auction/2027)
+The November 18 retention advisory records a ₹32.60 crore purse for Mumbai Indians. The November 25 registration advisory and the auction overview rechecked December 7 agree on ₹30.25 crore. Use the later figure for the pre-auction snapshot, which totals ₹295.60 crore across the ten teams, and retain both dated values in provenance. [Retention advisory](https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced) · [Auction register](https://www.iplt20.com/news/article/1-220-players-feature-on-auction-register-for-tata-ipl-2027-player-auction) · [Auction overview](https://www.iplt20.com/auction/2027)
+
+## IPL 2027 pre-auction snapshot
+
+The December 3 shortlist contains 282 entries, including 208 Indian and 74 overseas players. The retention list records 184 players across the ten franchises. The later purse table and event page show 66 open slots, of which 25 are overseas slots. The December 16 auction results are still pending. [Official shortlist announcement](https://www.iplt20.com/news/article/tata-ipl-2027-player-auction-list-announced) · [2027 auction overview](https://www.iplt20.com/auction/2027)
+
+For recent form, use up to 50 covered men's T20 matches per player across domestic and international competitions. Record the match IDs, cutoff, sample dates, actual count and metric definitions. A partial sample carries its actual match count. Report unavailable form explicitly for players without independently attributable scorecards. The form window measures archive coverage, while the auction PDF lists official caps and IPL appearances. [Cricsheet downloads](https://cricsheet.org/downloads/) · [Cricsheet Register](https://cricsheet.org/register/)
+
+## December 7, 2026 public release review
+
+| Source | Verified coverage and reuse decision |
+| --- | --- |
+| Cricsheet match JSON and People Register | The IPL archive includes an ODC Attribution notice. The archive checked on December 7 contained 74 IPL 2026 matches and 202 distinct Cricsheet IDs in the recorded match squads. Use it with attribution for player identity and covered match statistics. Auction eligibility, reserve prices, the 2027 retention list and purses require other sources. [Match archive](https://cricsheet.org/matches/) · [Register](https://cricsheet.org/register/) · [License](https://cricsheet.org/licensing/) |
+| 2025 auction-list export on Kaggle | The uploader labels the file CDLA-Sharing 1.0. The CSV retains the official IPL document ID, title and column structure. Upstream permission to publish that list was not established, and the candidate is an earlier source version than the local fresh-squad baseline. [Kaggle listing](https://www.kaggle.com/datasets/bhadramohit/tata-ipl-auction-list2025-dataset) · [License terms](https://cdla.dev/sharing-1-0/) · [IPL terms](https://www.iplt20.com/terms-and-conditions) |
+| 2026 auction and squad candidates on Kaggle | The CC0 mini-auction CSV has 77 completed purchases and sale prices. The 2026 squad CSV has 161 rows. These files do not establish the full 369-player shortlist or all squad and replacement records. [Auction purchases](https://www.kaggle.com/datasets/amanpatel111/ipl-auction-player-dataset) · [Squad data](https://www.kaggle.com/datasets/kulkarniparth09/ipl-2026-squad-stats-players-roles-and-auctions) |
+| 2027 Mini Auction | The December 3 official shortlist has 282 players. The personnel-change article covers retentions and trades, but its auction section does not contain the full shortlist. No source reviewed supplied the complete shortlist, reserves, retentions and purses with verified public reuse rights. [Official shortlist](https://www.iplt20.com/news/article/tata-ipl-2027-player-auction-list-announced) · [Personnel changes](https://en.wikipedia.org/wiki/List_of_2027_Indian_Premier_League_personnel_changes) |
+
+Audited Cricsheet IPL JSON ZIP SHA-256: `46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495`.
+
+The historical full-shortlist fresh-squad edition remains local. The owner approved a separate **₹120 crore Fresh-Squad Auction** for guest hosting. Its pool uses the 202 Cricsheet match-squad identities and its reserve prices are explicitly simulated. AuctionArena aggregates the covered T20 statistics, derives scouting roles and infers slot status from national-team or Indian domestic match records. Unknown eligibility uses an overseas slot. The hosted guard accepts only exact bundled snapshots.
+
+### Owner-authorized factual snapshot
+
+The owner explicitly authorized publication of the factual Mini Auction snapshot, superseding the earlier project-specific written-permission prerequisite for these factual fields. This is not BCCI endorsement or a license for source documents. Source PDFs, article prose, logos and photographs are excluded. The bundled snapshot contains 282 candidates, 184 retained players and ten starting purses totaling 29,560 lakh. It includes cited factual profiles and attributed Cricsheet-derived statistics. Its decompressed SHA-256 is `5501c3559135a8c4124136134a8cbde0e21ecdc14131081293fe6c1a2f2928e9`. Startup validates the digest and control totals. All app sales, clocks, bot decisions and strength scores remain simulations.
+
+### Independent cross-check of the Mini Auction
+
+- The local edition matches all 282 player names after punctuation and case normalization, reserve prices, and set codes in each of two editorial tables. Both tables follow the same official set sequence. These checks verify the values and do not establish an independently sourced or openly licensed shortlist. [Times of India](https://timesofindia.indiatimes.com/sports/cricket/ipl/top-stories/ipl-2027-auction-complete-list-of-players-set-wise-breakdown-and-base-prices/amp_articleshow/136425711.cms) · [Wisden](https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-shortlisted-players-full-list-auction)
+- All ten revised purses, retained counts, and overseas counts match the local edition in CricArcade's comparison table. CricArcade credits the IPL for its purse values. [CricArcade](https://cricarcade.com/articles/ipl-2027-retention-list)
+- Editorial retained-player lists need franchise checks. One list puts Daksh Kamra in both KKR's kept and released groups. KKR's own announcement confirms that Saurabh Dubey was retained. [Wisden retentions](https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-retention-list-full-list-retained-released) · [KKR announcement](https://www.kkr.in/news/kolkata-knight-riders-announce-retained-players-ahead-of-tata-ipl-2027-auction)
+
+These comparisons verify the factual snapshot. They do not authorize copying source articles or documents.
 
 ## Ingest, verify, and publish
 
@@ -22,10 +53,10 @@ One discrepancy already needs review. The November 18 retention advisory gives M
 3. Normalize exact monetary units, time windows, role and eligibility categories. Preserve fixture, official-source, derived, verified, missing and disputed status in provenance (source classification and review status are separate fields). Retain the relevant artifact and record location so a reviewer can reproduce each critical field.
 4. Reconcile counts by entry state, price bracket and category, confirm roster membership, eligibility and purse totals, and compare season statistics against matching scorecards. Use source precedence at the field level. Quarantine duplicates, unknown categories, mismatched teams, unexplained discrepancies and out-of-range values. Record resolution or leave the field unavailable.
 5. Publish an immutable dataset manifest with source IDs and digests, row/field counts, coverage, transform version, schema, and approval records. Promote by changing the edition offered to new rooms. Existing rooms remain on their pinned versions. Keep superseded editions available for authorized replay where rights permit.
-6. Identify staging and test packs as synthetic in both metadata and UI. Generate fictional identities and independently chosen fixtures. Treat verified-but-unlicensed materials as blocked for public use.
+6. Identify staging and test packs as synthetic in both metadata and UI. Generate fictional identities and independently chosen fixtures. Source documents and creative assets require separate rights. The factual snapshot follows the explicit scope above.
 
 For launch, prioritize deterministic batting runs, wickets, and matches played with separately named competition/season scope and definition. Keep match-play stats separate from auction-listed caps or appearances. Compare compatible metrics for a stratified sample of at least 30 players or every player if fewer, including zero and missing cases. Validate every row structurally and save the comparison. An uncovered statistic can be `null` with a reason. Material conflicts must be resolved or withheld.
 
 ## Release gate
 
-For an IPL-branded preview, the data steward signs off on the entire approved player pool for the chosen edition, all starting rosters and purses, eligibility fields, base prices, and field-level provenance. Critical auction inputs require 100% verified and approved coverage. Publish statistic coverage and withheld counts, and license approval for 100% of published fields and assets. If results remain pending or rights are unclear, use only verified and permitted inputs for a clearly labeled simulation edition where possible. When the required data or no-cost rights remain unavailable, keep the IPL-branded preview gated and use a clearly labeled fictional edition for technical testing.
+For an IPL-branded preview, the data steward signs off on the entire approved player pool for the chosen edition, all starting rosters and purses, eligibility fields, base prices, and field-level provenance. Critical auction inputs require 100% verified and approved coverage. Publish statistic coverage and withheld counts, and the documented publication basis for all published fields and assets. If results remain pending or rights are unclear, use only verified and permitted inputs for a clearly labeled simulation edition where possible. When the required data or no-cost rights remain unavailable, keep the IPL-branded preview gated and use a clearly labeled fictional edition for technical testing.
