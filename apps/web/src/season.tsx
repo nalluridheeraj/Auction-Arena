@@ -212,7 +212,7 @@ export function Nominations({ stage, candidates, submit, busy, multiplayer = fal
     <div className="candidate-list">{shown.map(p => <label key={p.position}>
       <input type="checkbox" checked={picked.includes(p.position)} onChange={e =>
         setPicked(e.target.checked ? [...picked,p.position] : picked.filter(n => n !== p.position))}/>
-      <div><strong>{p.name}</strong><p>{p.setCode} · {p.role} · {p.country}</p></div>
+      <div><strong>{p.name}</strong><p>{[p.setCode, p.role, p.country].filter(Boolean).join(" · ")}</p></div>
       <strong>{rupees(p.reserveMinor)}</strong>
     </label>)}{!shown.length && <p>No matching players.</p>}</div>
     <button className="primary bid" disabled={busy} onClick={() => submit(picked)}>{canStart ? "Continue" : "Save picks"} · {picked.length} selected</button>
