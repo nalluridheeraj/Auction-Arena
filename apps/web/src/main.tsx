@@ -160,8 +160,8 @@ function App() {
   return (
     <div className={liveBid ? "shell has-live-bid" : "shell"}>
       <header className="topbar">
-        <button className="brand" onClick={() => { setError(""); navigate(null) }} aria-label="AuctionArena lobby">
-          <span className="brand-mark" aria-hidden="true">A</span><span>AuctionArena</span>
+        <button className="brand" onClick={() => { setError(""); navigate(null) }} aria-label="Build Your Team lobby">
+          <span className="brand-mark" aria-hidden="true">B</span><span>Build Your Team</span>
         </button>
         {session && (
           <div className="account">
@@ -193,7 +193,7 @@ function App() {
                   })}>{player === "guest" ? "Play as a guest" : player === "amber" ? "Play as Amber" : "Play as Indigo"}</button>
               ))}
               {config && !config.guestAccess && !config.githubSignIn && !config.localSignIn && <p>Sign-in is currently unavailable.</p>}
-              {(!config || config.guestAccess) && !error && <p role="status">Starting AuctionArena…</p>}
+              {(!config || config.guestAccess) && !error && <p role="status">Starting Build Your Team…</p>}
             </div>
           </section>
         ) : !roomId ? (
@@ -389,3 +389,4 @@ function App() {
 }
 
 createRoot(document.getElementById("root")!).render(<App />)
+

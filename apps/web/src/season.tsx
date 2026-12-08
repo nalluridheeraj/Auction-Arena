@@ -17,7 +17,7 @@ export function Guide({ date, fresh = false, cricsheet = false }: { date?: strin
       Roles reflect observed match activity. Eligibility uses national-team and Indian domestic match records.
       Players with unverified eligibility use an overseas slot.</p>
     <p>Overall stats use the covered T20 archive through {date}, and recent form uses up to 50 covered matches.
-      AuctionArena compiled and calculated the statistics from
+      Build Your Team compiled and calculated the statistics from
       {" "}<a href="https://cricsheet.org/matches/">Cricsheet match data</a> and the
       {" "}<a href="https://cricsheet.org/register/">Cricsheet Register</a> under
       {" "}<a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution 1.0</a>.</p>
@@ -218,3 +218,4 @@ export function Nominations({ stage, candidates, submit, busy, multiplayer = fal
     <button className="primary bid" disabled={busy} onClick={() => submit(picked)}>{canStart ? "Continue" : "Save picks"} · {picked.length} selected</button>
   </div>
 }
+
