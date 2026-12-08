@@ -22,7 +22,7 @@ def choices(catalog: Catalog, stage: str, sold: set[int]) -> list[dict]:
             "role": player.role,
             "reserveMinor": str(player.reserve),
             "overseas": player.overseas,
-            "setCode": player.info["setCode"],
+            "setCode": player.info.get("setCode", ""),
             "country": player.info["country"],
         }
         for index, player in enumerate(catalog.players, 1)
